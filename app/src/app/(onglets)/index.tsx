@@ -1,11 +1,15 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { fmt, nomsParcelles, quantitesUtilisees, stockActuel, stockBas, surfaceTraitee } from '../../core/registre';
-import { useStore } from '../../data/store';
+import { pluieDepuis } from '../../core/meteo';
+import { useMeteo } from '../../data/meteo';
+import { aujourdhui, useStore } from '../../data/store';
+import { CarteMeteo } from '../../ui/CarteMeteo';
 import { Badge, Bouton, Carte, Ecran, Ligne, SousTitre, Texte, Titre, Vide } from '../../ui/kit';
 
 export default function Accueil() {
   const { donnees: d, pret, synchro } = useStore();
+  const { meteo, horsLigne } = useMeteo();
   if (!pret) return null;
 
   const annee = new Date().getFullYear();
@@ -45,6 +49,7 @@ export default function Accueil() {
             <Bouton titre="Ajouter une parcelle à la main" variante="secondaire" onPress={() => router.push('/parcelle/nouvelle')} />
           </View>
         </Vide>
+        <CarteMeteo meteo={meteo} horsLigne={horsLigne} />
         {nas}
       </Ecran>
     );
@@ -52,6 +57,7 @@ export default function Accueil() {
   return (
     <Ecran>
       <Bouton titre="＋ Nouveau traitement" onPress={() => router.push('/traitement/nouveau')} />
+      <CarteMeteo meteo={meteo} horsLigne={horsLigne} />
 
       <Carte>
         <SousTitre>Campagne {annee}</SousTitre>
@@ -89,10 +95,23 @@ export default function Accueil() {
               .join(' · ')}
           </Texte>
           {t.cible ? <Badge texte={t.cible} /> : null}
+          {meteo?.configuree && t.date < aujourdhui() && <PluieDepuis meteo={meteo.pluieParJour} date={t.date} />}
         </Carte>
       ))}
 
       {nas}
     </Ecran>
+  );
+}
+
+/** Pluie tombée depuis le traitement (pour juger du lessivage), d'après les relevés du NAS. */
+function PluieDepuis({ meteo, date }: { meteo: Record<string, number>; date: string }) {
+  const { mm, joursManquants } = pluieDepuis(meteo, date, aujourdhui());
+  const jours = Math.round((Date.parse(aujourdhui()) - Date.parse(date)) / 86400000);
+  if (joursManquants >= jours) return null;
+  return (
+    <Texte doux>
+      🌧 {fmt(mm, 1)} mm de pluie depuis{joursManquants > 0 ? ` (${joursManquants} jour(s) sans relevé)` : ''}
+    </Texte>
   );
 }

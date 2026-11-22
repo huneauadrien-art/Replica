@@ -12,6 +12,10 @@ services:
       # Le code que l'app demandera. Choisissez-en un long, sans espace.
       CODE: "remplacez-par-votre-code"
       TZ: "Europe/Paris"
+      # Station météo Davis (facultatif) : clé créée sur weatherlink.com, page Account,
+      # bouton « Generate v2 Key ». Ne mettez pas ces valeurs ailleurs que sur le NAS.
+      # WEATHERLINK_KEY: "votre-api-key"
+      # WEATHERLINK_SECRET: "votre-api-secret"
     volumes:
       # Les données et les sauvegardes quotidiennes, dans le dossier du projet sur le NAS.
       - ./donnees:/donnees

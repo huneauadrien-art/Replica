@@ -11,6 +11,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
+import { lireConditionsActuelles, pluieParJour, type Meteo, type Releve } from '../src/core/meteo';
 import { compter, etatServeurVide, synchroniserServeur, type Changements, type EtatServeur } from '../src/core/sync';
 
 const CODE = process.env.CODE ?? '';
@@ -121,6 +122,76 @@ function servirSite(req: IncomingMessage, res: ServerResponse) {
   res.end(readFileSync(fichier));
 }
 
+// --- station météo (WeatherLink) -------------------------------------------
+
+/** Clé et secret créés dans le compte WeatherLink (Account › Generate v2 Key). */
+const WL_CLE = process.env.WEATHERLINK_KEY ?? '';
+const WL_SECRET = process.env.WEATHERLINK_SECRET ?? '';
+/** Facultatif : sinon, la première station du compte. */
+let wlStation = process.env.WEATHERLINK_STATION ?? '';
+const FICHIER_METEO = join(DONNEES, 'meteo.json');
+/** Dernière réponse brute de WeatherLink, pour vérifier les champs reçus en cas de souci. */
+const FICHIER_METEO_BRUT = join(DONNEES, 'meteo-brut.json');
+const JOURS_METEO = 400;
+/** Adresse de l'API (modifiable seulement pour les tests). */
+const WL_URL = process.env.WEATHERLINK_URL ?? 'https://api.weatherlink.com/v2';
+const INTERVALLE_METEO_MS = 15 * 60 * 1000;
+
+let releves: Releve[] = existsSync(FICHIER_METEO) ? ((JSON.parse(readFileSync(FICHIER_METEO, 'utf8')) as { releves?: Releve[] }).releves ?? []) : [];
+let erreurMeteo: string | undefined;
+
+async function appelWeatherLink(chemin: string): Promise<unknown> {
+  const r = await fetch(`${WL_URL}${chemin}${chemin.includes('?') ? '&' : '?'}api-key=${encodeURIComponent(WL_CLE)}`, {
+    headers: { 'X-Api-Secret': WL_SECRET },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (r.status === 401 || r.status === 403) throw new Error('WeatherLink refuse la clé : vérifiez WEATHERLINK_KEY et WEATHERLINK_SECRET.');
+  if (!r.ok) throw new Error(`WeatherLink a répondu une erreur (${r.status}).`);
+  return r.json();
+}
+
+async function interrogerStation() {
+  if (!WL_CLE || !WL_SECRET) return;
+  try {
+    if (!wlStation) {
+      const { stations } = (await appelWeatherLink('/stations')) as { stations?: { station_id?: number; station_name?: string }[] };
+      if (!stations?.length) throw new Error('Aucune station sur ce compte WeatherLink.');
+      wlStation = String(stations[0].station_id);
+      console.log(`Station météo : ${stations[0].station_name ?? wlStation}`);
+    }
+    const brut = await appelWeatherLink(`/current/${encodeURIComponent(wlStation)}`);
+    writeFileSync(FICHIER_METEO_BRUT, JSON.stringify(brut, null, 1));
+    const r = lireConditionsActuelles(brut);
+    if (!r) throw new Error('Réponse de WeatherLink sans données de capteur (voir meteo-brut.json).');
+    if (releves[releves.length - 1]?.t !== r.t) {
+      releves.push(r);
+      const limite = Date.now() / 1000 - JOURS_METEO * 86400;
+      releves = releves.filter((x) => x.t >= limite);
+      const tmp = `${FICHIER_METEO}.tmp`;
+      writeFileSync(tmp, JSON.stringify({ releves }));
+      renameSync(tmp, FICHIER_METEO);
+    }
+    erreurMeteo = undefined;
+  } catch (e) {
+    erreurMeteo = (e as Error).message;
+    console.error(`Météo : ${erreurMeteo}`);
+  }
+}
+
+function meteoPourApp(): Meteo {
+  const depuis = Date.now() / 1000 - 48 * 3600;
+  return {
+    configuree: !!(WL_CLE && WL_SECRET),
+    actuel: releves[releves.length - 1],
+    releves: releves.filter((r) => r.t >= depuis),
+    pluieParJour: pluieParJour(releves),
+    erreur: erreurMeteo,
+  };
+}
+
+void interrogerStation();
+setInterval(() => void interrogerStation(), INTERVALLE_METEO_MS);
+
 const serveur = createServer(async (req, res) => {
   // L'app web peut aussi être ouverte depuis une autre adresse (GitHub Pages) : on autorise les appels.
   res.setHeader('access-control-allow-origin', '*');
@@ -130,6 +201,10 @@ const serveur = createServer(async (req, res) => {
 
   const url = (req.url ?? '/').split('?')[0];
   try {
+    if (url === '/api/meteo' && req.method === 'GET') {
+      if (!autorise(req)) return json(res, 401, { erreur: "Code d'accès incorrect." });
+      return json(res, 200, meteoPourApp());
+    }
     if (url === '/api/etat' && req.method === 'GET') {
       if (!autorise(req)) return json(res, 401, { erreur: "Code d'accès incorrect." });
       return json(res, 200, { ok: true, version: VERSION, rev: etat.rev, fiches: compter(etat) });

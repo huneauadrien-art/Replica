@@ -56,3 +56,29 @@ Les données du dossier `donnees` sont conservées. Pour vérifier : dans l'app,
 L'image est publiée sur GitHub (`ghcr.io`). Si le NAS répond « denied », rendez-la
 publique : sur GitHub, **Packages** › `registre-vigne` › **Package settings** ›
 **Change visibility** › Public.
+
+## Station météo Davis (WeatherLink)
+
+Le NAS peut relever votre station toutes les 15 minutes et garder l'historique
+(400 jours, dans `donnees/meteo.json`). L'app affiche alors la météo sur l'Accueil,
+remplit le vent et la température des traitements, et compte la pluie tombée depuis
+chaque traitement.
+
+1. Sur https://www.weatherlink.com, connectez-vous, ouvrez **Account** (votre compte),
+   puis cliquez sur **Generate v2 Key**. Notez l'**API Key** et l'**API Secret**.
+   Ne les envoyez à personne.
+2. Dans **Docker** › **Projet** › `registre-vigne` › **Configuration Compose**, sous
+   `TZ: "Europe/Paris"`, ajoutez (même retrait que `TZ`) :
+
+   ```yaml
+         WEATHERLINK_KEY: "votre API Key"
+         WEATHERLINK_SECRET: "votre API Secret"
+   ```
+
+3. Enregistrez et redéployez le projet. Dans **Journaux**, la ligne
+   `Station météo : …` doit apparaître.
+
+Avec l'abonnement WeatherLink gratuit, la station donne un relevé toutes les 15 minutes
+mais pas l'historique : le NAS le construit lui-même à partir du jour de l'installation.
+En cas de souci, le fichier `donnees/meteo-brut.json` contient la dernière réponse de
+WeatherLink.

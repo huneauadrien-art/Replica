@@ -1,7 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { cultureDe } from '../../core/cultures';
+import { directionEnLettres, releveRecent } from '../../core/meteo';
+import { useMeteo } from '../../data/meteo';
 import { controlerTraitement, dateRecolteMin, fmt, rentreePossible, stockActuel } from '../../core/registre';
 import type { Traitement } from '../../core/types';
 import { aujourdhui, maintenant, nouvelId, remplacer, useStore } from '../../data/store';
@@ -31,6 +33,19 @@ export default function FicheTraitement() {
   const [bouillie, setBouillie] = useState(versTexte(existant?.volumeBouillieHa));
   const [vent, setVent] = useState(versTexte(existant?.ventKmh));
   const [temperature, setTemperature] = useState(versTexte(existant?.temperatureC));
+  const { meteo } = useMeteo();
+  const releve = meteo?.actuel && releveRecent(meteo.actuel) ? meteo.actuel : undefined;
+  const prendreMeteo = () => {
+    if (!releve) return;
+    if (releve.ventKmh != null) setVent(versTexte(Math.round(releve.ventKmh)));
+    if (releve.tempC != null) setTemperature(versTexte(Math.round(releve.tempC)));
+  };
+  // Nouveau traitement : vent et température de la station, si les champs sont encore vides.
+  useEffect(() => {
+    if (!nouveau || !releve) return;
+    if (releve.ventKmh != null) setVent((v) => v || versTexte(Math.round(releve.ventKmh!)));
+    if (releve.tempC != null) setTemperature((x) => x || versTexte(Math.round(releve.tempC!)));
+  }, [nouveau, releve?.t]);
   const [notes, setNotes] = useState(existant?.notes ?? '');
   const [tenter, setTenter] = useState(false);
   // Filtre des parcelles par culture : la vigne d'office, car c'est elle qu'on traite le plus.
@@ -209,6 +224,18 @@ export default function FicheTraitement() {
           <ChampNombre label="Température (°C)" valeur={temperature} onChange={setTemperature} />
         </View>
       </Ligne>
+      {releve && (
+        <Ligne>
+          <View style={{ flex: 1 }}>
+            <Texte doux>
+              Station : vent {releve.ventKmh != null ? `${Math.round(releve.ventKmh)} km/h ${directionEnLettres(releve.ventDirection)}` : '—'}
+              {releve.rafaleKmh != null ? `, rafales ${Math.round(releve.rafaleKmh)} km/h` : ''}
+              {releve.tempC != null ? `, ${Math.round(releve.tempC)} °C` : ''}
+            </Texte>
+          </View>
+          <Bouton titre="Reprendre" variante="secondaire" onPress={prendreMeteo} />
+        </Ligne>
+      )}
       <Champ label="Notes" value={notes} onChangeText={setNotes} multiline />
 
       <ListeAlertes alertes={tenter ? alertes : alertes.filter((a) => a.niveau !== 'bloquant')} />

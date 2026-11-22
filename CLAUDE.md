@@ -12,13 +12,17 @@ sait lancer des commandes.
   - `src/core/` : logique sans dépendance au téléphone, testée avec vitest
     (`registre.ts`, `factures.ts`, `facturx.ts` Factur-X/CII, `facturePdf.ts` +
     `pdfTexte.ts` + `pdfFlux.ts` lecture des PDF classiques, `sync.ts`,
-    `shapefile.ts` + `importParcelles.ts` import PAC Telepac, `cultures.ts`).
+    `shapefile.ts` + `importParcelles.ts` import PAC Telepac, `cultures.ts`,
+    `meteo.ts` lecture WeatherLink et pluie par jour).
   - `src/data/` : stockage local (AsyncStorage, pièces jointes fichiers/IndexedDB),
     synchronisation avec le NAS (`store.tsx`), appels serveur, fichiers.
   - `src/app/` : écrans (onglets Accueil, Parcelles, Traitements, Stock, Registre ;
     `factures/`, `reglages.tsx` = écran Serveur NAS).
   - `serveur/index.ts` : serveur du NAS (Node sans dépendance) : `/api/etat`,
-    `/api/sync`, `/api/pieces/:id`, sert aussi la version web.
+    `/api/sync`, `/api/pieces/:id`, `/api/meteo`, sert aussi la version web. Interroge la
+    station Davis (WeatherLink Live, abonnement gratuit : conditions actuelles toutes les
+    15 min, pas d'historique) si `WEATHERLINK_KEY`/`WEATHERLINK_SECRET` sont fournis, et
+    garde les relevés dans `donnees/meteo.json`.
 - `Dockerfile` + `nas/` : image et docker-compose pour le NAS UGREEN DXP2800 (UGOS).
 - `.github/workflows/` : apk Android (release `android-latest`), web (GitHub Pages),
   image `ghcr.io/huneauadrien-art/registre-vigne` (publique).
