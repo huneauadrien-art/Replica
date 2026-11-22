@@ -30,6 +30,9 @@ export type Parcelle = {
 
 export type Unite = 'L' | 'kg';
 
+/** Famille du produit pour l'IFT : les herbicides sont comptés à part, les adjuvants pas du tout. */
+export type FamilleIft = 'fongicide' | 'insecticide' | 'herbicide' | 'autre' | 'adjuvant';
+
 export type Produit = {
   id: string;
   /** Heure de la dernière modification (synchronisation avec le NAS). */
@@ -40,6 +43,11 @@ export type Produit = {
   unite: Unite;
   /** Dose maximale homologuée sur vigne, par hectare (dans l'unité du produit). */
   doseMaxHa?: number;
+  /** Dose de référence pour l'IFT, par hectare. Vide : la dose maximale homologuée. */
+  doseRefHa?: number;
+  famille?: FamilleIft;
+  /** Produit de biocontrôle (liste officielle) : IFT compté à part, hors total. */
+  biocontrole?: boolean;
   /** Délai avant récolte, en jours. */
   darJours?: number;
   /** Zone non traitée, en mètres. */

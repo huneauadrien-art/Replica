@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { fmt, nomsParcelles, quantitesUtilisees, stockActuel, stockBas, surfaceTraitee } from '../../core/registre';
+import { iftCampagne, totalIft } from '../../core/ift';
 import { pluieDepuis } from '../../core/meteo';
 import { useMeteo } from '../../data/meteo';
 import { aujourdhui, useStore } from '../../data/store';
@@ -59,7 +60,7 @@ export default function Accueil() {
       <Bouton titre="＋ Nouveau traitement" onPress={() => router.push('/traitement/nouveau')} />
       <CarteMeteo meteo={meteo} horsLigne={horsLigne} />
 
-      <Carte>
+      <Carte onPress={() => router.push(`/ift?annee=${annee}`)}>
         <SousTitre>Campagne {annee}</SousTitre>
         <Texte>
           {parcelles.length} parcelle(s) · {fmt(surface)} ha
@@ -67,6 +68,12 @@ export default function Accueil() {
         <Texte>
           {traitementsAnnee.length} traitement(s) · {fmt(traitementsAnnee.reduce((s, t) => s + surfaceTraitee(t), 0))} ha traités
         </Texte>
+        {iftCampagne(d, annee).cultures.map((c) => (
+          <Texte key={c.culture} doux>
+            IFT {c.culture.toLowerCase()} : {fmt(totalIft(c.ift))}
+            {c.ift.biocontrole > 0 ? ` (+ ${fmt(c.ift.biocontrole)} biocontrôle)` : ''}
+          </Texte>
+        ))}
       </Carte>
 
       {bas.length > 0 && (

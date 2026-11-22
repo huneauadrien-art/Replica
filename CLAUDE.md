@@ -13,7 +13,7 @@ sait lancer des commandes.
     (`registre.ts`, `factures.ts`, `facturx.ts` Factur-X/CII, `facturePdf.ts` +
     `pdfTexte.ts` + `pdfFlux.ts` lecture des PDF classiques, `sync.ts`,
     `shapefile.ts` + `importParcelles.ts` import PAC Telepac, `cultures.ts`,
-    `meteo.ts` lecture WeatherLink et pluie par jour).
+    `meteo.ts` lecture WeatherLink et pluie par jour, `ift.ts` IFT par parcelle et culture).
   - `src/data/` : stockage local (AsyncStorage, pièces jointes fichiers/IndexedDB),
     synchronisation avec le NAS (`store.tsx`), appels serveur, fichiers.
   - `src/app/` : écrans (onglets Accueil, Parcelles, Traitements, Stock, Registre ;
@@ -63,7 +63,9 @@ Playwright (`/opt/pw-browsers`) contre `dist/` servi par le serveur lancé en lo
   Pulvé ON/OFF d'abord, puis capteur Bluetooth). Largeur = rangs × écartement
   (vigne) ou largeur de rampe (`largeurTraitee` dans `cultures.ts`).
 - Toutes les interventions (semis, fertilisation, travail du sol, taille, vendange).
-- Calcul de l'IFT ; coûts par culture.
+- Coûts par culture. IFT fait (`ift.ts`, écran `src/app/ift.tsx`) : doses de référence
+  saisies à la main par produit (pas d'accès à la table officielle), une seule par produit
+  (pas par culture ni par cible).
 - Accès au NAS depuis l'extérieur (HTTPS ou VPN), nécessaire au GPS sur iPhone.
 - Autres formats de factures fournisseurs (le lecteur PDF est réglé sur le modèle
   Groupe Nau : n° AMM et lot sous la ligne, redevance pollution).

@@ -7,6 +7,7 @@ import { useMeteo } from '../../data/meteo';
 import { controlerTraitement, dateRecolteMin, fmt, rentreePossible, stockActuel } from '../../core/registre';
 import type { Traitement } from '../../core/types';
 import { aujourdhui, maintenant, nouvelId, remplacer, useStore } from '../../data/store';
+import { iftDuTraitement, totalIft } from '../../core/ift';
 import { Bouton, Carte, Champ, ChampNombre, confirmer, Ecran, Ligne, lireNombre, ListeAlertes, Puce, SousTitre, Texte, versTexte } from '../../ui/kit';
 
 export default function FicheTraitement() {
@@ -204,6 +205,8 @@ export default function FicheTraitement() {
         );
       })}
 
+      {Object.keys(doses).length > 0 && <IftTraitement produits={brouillon.produits} />}
+
       <SousTitre>Détails</SousTitre>
       <Champ label="Opérateur" value={operateur} onChangeText={setOperateur} />
       <Champ label="Matériel" value={materiel} onChangeText={setMateriel} placeholder="Pulvérisateur" />
@@ -242,5 +245,18 @@ export default function FicheTraitement() {
       <Bouton titre="Enregistrer" onPress={enregistrer} />
       {existant && <Bouton titre="Supprimer" variante="danger" onPress={supprimer} />}
     </Ecran>
+  );
+}
+
+/** IFT de ce passage sur la surface traitée (dose / dose de référence, adjuvants exclus). */
+function IftTraitement({ produits }: { produits: Traitement['produits'] }) {
+  const { donnees: d } = useStore();
+  const i = iftDuTraitement(d, produits);
+  const parties = [i.herbicide > 0 && `herbicides ${fmt(i.herbicide)}`, i.biocontrole > 0 && `biocontrôle ${fmt(i.biocontrole)} (hors total)`].filter(Boolean);
+  return (
+    <Texte doux>
+      IFT de ce passage : {fmt(totalIft(i))}
+      {parties.length ? ` · ${parties.join(' · ')}` : ''}
+    </Texte>
   );
 }

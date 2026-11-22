@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { fmt, lignesRegistre, registreCsv, registreHtml } from '../../core/registre';
@@ -77,6 +78,8 @@ export default function Registre() {
           <Bouton titre="Excel (CSV)" variante="secondaire" onPress={() => exporter('csv')} desactive={lignes.length === 0} />
         </View>
       </Ligne>
+
+      <Bouton titre={`IFT ${annee}`} variante="secondaire" onPress={() => router.push(`/ift?annee=${annee}`)} />
 
       {lignes.length === 0 && <Vide titre={`Registre ${annee} vide`} texte="Les traitements enregistrés apparaissent ici, une ligne par parcelle et par produit." />}
 

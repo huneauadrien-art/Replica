@@ -2,7 +2,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { fmt, historiqueStock, stockActuel } from '../../core/registre';
-import type { MouvementStock, Produit, Unite } from '../../core/types';
+import { FAMILLES } from '../../core/ift';
+import type { FamilleIft, MouvementStock, Produit, Unite } from '../../core/types';
 import { aujourdhui, nouvelId, remplacer, useStore } from '../../data/store';
 import { Badge, Bouton, Carte, Champ, ChampNombre, confirmer, Ecran, Ligne, lireNombre, ListeAlertes, Puce, SousTitre, Texte, versTexte } from '../../ui/kit';
 
@@ -16,6 +17,9 @@ export default function FicheProduit() {
   const [amm, setAmm] = useState(existant?.amm ?? '');
   const [unite, setUnite] = useState<Unite>(existant?.unite ?? 'L');
   const [doseMax, setDoseMax] = useState(versTexte(existant?.doseMaxHa));
+  const [doseRef, setDoseRef] = useState(versTexte(existant?.doseRefHa));
+  const [famille, setFamille] = useState<FamilleIft | undefined>(existant?.famille);
+  const [biocontrole, setBiocontrole] = useState(!!existant?.biocontrole);
   const [dar, setDar] = useState(versTexte(existant?.darJours));
   const [znt, setZnt] = useState(versTexte(existant?.zntM));
   const [dre, setDre] = useState(versTexte(existant?.dreHeures));
@@ -34,6 +38,9 @@ export default function FicheProduit() {
       amm: amm.trim() || undefined,
       unite,
       doseMaxHa: lireNombre(doseMax),
+      doseRefHa: lireNombre(doseRef),
+      famille,
+      biocontrole: biocontrole || undefined,
       darJours: lireNombre(dar),
       zntM: lireNombre(znt),
       dreHeures: lireNombre(dre),
@@ -81,6 +88,23 @@ export default function FicheProduit() {
           <ChampNombre label={`Alerte stock (${unite})`} valeur={seuil} onChange={setSeuil} aide="En dessous, alerte" />
         </View>
       </Ligne>
+      <SousTitre>IFT</SousTitre>
+      <Texte doux>Type de produit</Texte>
+      <Ligne>
+        {FAMILLES.map((f) => (
+          <Puce key={f.valeur} titre={f.nom} actif={famille === f.valeur} onPress={() => setFamille(famille === f.valeur ? undefined : f.valeur)} />
+        ))}
+      </Ligne>
+      <Ligne>
+        <Puce titre="Produit de biocontrôle" actif={biocontrole} onPress={() => setBiocontrole(!biocontrole)} />
+      </Ligne>
+      <ChampNombre
+        label={`Dose de référence IFT (${unite}/ha)`}
+        valeur={doseRef}
+        onChange={setDoseRef}
+        placeholder={doseMax ? `vide = ${doseMax}` : undefined}
+        aide="Laissez vide pour prendre la dose maximale homologuée ci-dessus."
+      />
       {nouveau && <ChampNombre label={`Stock actuel (${unite})`} valeur={stockInitial} onChange={setStockInitial} aide="Ce que vous avez déjà au local." />}
 
       {erreur && <ListeAlertes alertes={[{ niveau: 'danger', message: erreur }]} />}
