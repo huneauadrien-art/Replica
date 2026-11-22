@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { View } from 'react-native';
 import { directionEnLettres, type Meteo } from '../core/meteo';
 import { fmt, VENT_MAX_KMH } from '../core/registre';
@@ -26,7 +27,7 @@ export function CarteMeteo({ meteo, horsLigne }: { meteo: Meteo | null; horsLign
   const ventFort = a?.ventKmh != null && a.ventKmh > VENT_MAX_KMH;
   const ancien = a && Date.now() / 1000 - a.t > 40 * 60;
   return (
-    <Carte>
+    <Carte onPress={() => router.push('/meteo')}>
       <Ligne>
         <View style={{ flex: 1 }}>
           <Texte gras>Station météo</Texte>
@@ -59,6 +60,7 @@ export function CarteMeteo({ meteo, horsLigne }: { meteo: Meteo | null; horsLign
         </>
       )}
       {meteo.erreur && <Texte doux>⚠️ {meteo.erreur}</Texte>}
+      <Texte doux>Toucher pour tout voir ›</Texte>
     </Carte>
   );
 }

@@ -21,8 +21,11 @@ sait lancer des commandes.
   - `serveur/index.ts` : serveur du NAS (Node sans dépendance) : `/api/etat`,
     `/api/sync`, `/api/pieces/:id`, `/api/meteo`, sert aussi la version web. Interroge la
     station Davis (WeatherLink Live, abonnement gratuit : conditions actuelles toutes les
-    15 min, pas d'historique) si `WEATHERLINK_KEY`/`WEATHERLINK_SECRET` sont fournis, et
-    garde les relevés dans `donnees/meteo.json`.
+    15 min, pas d'historique) si `WEATHERLINK_KEY`/`WEATHERLINK_SECRET` sont fournis
+    (`WEATHERLINK_STATION` = nom ou n° de la station), et le boîtier WeatherLink Live en
+    local chaque minute si `WEATHERLINK_LIVE` = son IP (API `/v1/current_conditions`,
+    pluie en clics). Relevés gardés toutes les 5 min dans `donnees/meteo.jsonl`.
+  - Onglet Météo : `src/app/(onglets)/meteo.tsx`, graphiques SVG dans `src/ui/Graphiques.tsx`.
 - `Dockerfile` + `nas/` : image et docker-compose pour le NAS UGREEN DXP2800 (UGOS).
 - `.github/workflows/` : apk Android (release `android-latest`), web (GitHub Pages),
   image `ghcr.io/huneauadrien-art/registre-vigne` (publique).

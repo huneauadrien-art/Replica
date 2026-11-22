@@ -16,6 +16,10 @@ services:
       # bouton « Generate v2 Key ». Ne mettez pas ces valeurs ailleurs que sur le NAS.
       # WEATHERLINK_KEY: "votre-api-key"
       # WEATHERLINK_SECRET: "votre-api-secret"
+      # Nom (ou numéro) de la station à suivre si le compte en voit plusieurs :
+      # WEATHERLINK_STATION: "Saint-Aulais 2"
+      # Adresse du boîtier WeatherLink Live sur la box (relevé chaque minute) :
+      # WEATHERLINK_LIVE: "192.168.1.xx"
     volumes:
       # Les données et les sauvegardes quotidiennes, dans le dossier du projet sur le NAS.
       - ./donnees:/donnees

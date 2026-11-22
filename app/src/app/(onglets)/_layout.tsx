@@ -10,7 +10,7 @@ export default function Onglets() {
       screenOptions={{
         tabBarActiveTintColor: couleurs.vigne,
         tabBarInactiveTintColor: couleurs.doux,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
         tabBarStyle: { minHeight: 60 },
         tabBarItemStyle: { paddingVertical: 4 },
         headerStyle: { backgroundColor: couleurs.fond },
@@ -20,8 +20,9 @@ export default function Onglets() {
     >
       <Tabs.Screen name="index" options={{ title: 'Accueil', tabBarIcon: icone('🏠') }} />
       <Tabs.Screen name="parcelles" options={{ title: 'Parcelles', tabBarIcon: icone('🍇') }} />
-      <Tabs.Screen name="traitements" options={{ title: 'Traitements', tabBarIcon: icone('💧') }} />
+      <Tabs.Screen name="traitements" options={{ title: 'Traitements', tabBarLabel: 'Traiter', tabBarIcon: icone('💧') }} />
       <Tabs.Screen name="stock" options={{ title: 'Stock', tabBarIcon: icone('📦') }} />
+      <Tabs.Screen name="meteo" options={{ title: 'Météo', tabBarIcon: icone('🌤') }} />
       <Tabs.Screen name="registre" options={{ title: 'Registre', tabBarIcon: icone('📋') }} />
     </Tabs>
   );

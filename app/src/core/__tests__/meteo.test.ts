@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { directionEnLettres, jourDe, lireConditionsActuelles, pluieDepuis, pluieParJour, releveRecent } from '../meteo';
+import { choisirStation, directionEnLettres, jourDe, lireConditionsActuelles, lireConditionsLocales, pluieDepuis, pluieParJour, releveRecent } from '../meteo';
 
 // Réponse de GET /v2/current/{station} au format de la documentation WeatherLink (valeurs inventées).
 const reponse = {
@@ -36,6 +36,8 @@ describe('conditions actuelles WeatherLink Live', () => {
       pluie24hMm: 6,
       intensitePluieMmH: 1,
       pressionHpa: 1013.2,
+      tendancePressionHpa: -0.7,
+      source: 'internet',
     });
   });
 
@@ -76,5 +78,68 @@ describe('pluie', () => {
     expect([0, 44, 225, 350].map(directionEnLettres)).toEqual(['N', 'NE', 'SO', 'N']);
     expect(releveRecent({ t: 1000 }, 1000 + 30 * 60)).toBe(true);
     expect(releveRecent({ t: 1000 }, 1000 + 60 * 60)).toBe(false);
+  });
+});
+
+describe('boîtier WeatherLink Live sur le réseau local', () => {
+  // Format de GET http://<adresse>/v1/current_conditions (valeurs inventées) : pluie en clics.
+  const local = {
+    data: {
+      did: '001D0A000000',
+      ts: 1795330060,
+      conditions: [
+        {
+          lsid: 1, data_structure_type: 1, txid: 1, temp: 59, hum: 72.5, dew_point: 50, thw_index: 57.2,
+          wind_speed_last: 8, wind_dir_last: 230, wind_speed_avg_last_10_min: 6, wind_dir_scalar_avg_last_10_min: 225,
+          wind_speed_hi_last_10_min: 15, rain_size: 2, rain_rate_last: 5, rainfall_daily: 19, rainfall_last_24_hr: 30,
+          rainfall_monthly: 400, rainfall_year: 3500, rain_storm: 12, solar_rad: 120, uv_index: 1.5,
+        },
+        { lsid: 2, data_structure_type: 3, bar_sea_level: 29.92, bar_trend: 0.03, bar_absolute: 29.5 },
+        { lsid: 3, data_structure_type: 4, temp_in: 70, hum_in: 40 },
+      ],
+    },
+    error: null,
+  };
+
+  it('convertit les clics du pluviomètre en mm', () => {
+    expect(lireConditionsLocales(local)).toEqual({
+      t: 1795330060,
+      tempC: 15,
+      humidite: 72.5,
+      pointRoseeC: 10,
+      ressentiC: 14,
+      ventKmh: 9.7,
+      rafaleKmh: 24.1,
+      ventDirection: 225,
+      pluieJourMm: 3.8,
+      pluie24hMm: 6,
+      intensitePluieMmH: 1,
+      pluieMoisMm: 80,
+      pluieAnneeMm: 700,
+      pluieAverseMm: 2.4,
+      pressionHpa: 1013.2,
+      tendancePressionHpa: 1,
+      rayonnementWm2: 120,
+      uv: 1.5,
+      source: 'local',
+    });
+  });
+
+  it('refuse une réponse d’erreur du boîtier', () => {
+    expect(lireConditionsLocales({ data: null, error: { code: 404, message: 'x' } })).toBeNull();
+  });
+});
+
+describe('choix de la station', () => {
+  const stations = [
+    { station_id: 1, station_id_uuid: 'a', station_name: 'Vaux-Rouillac' },
+    { station_id: 2, station_id_uuid: 'b', station_name: 'Saint-Aulais 2' },
+  ];
+  it('par nom, sans accents ni majuscules, ou par identifiant', () => {
+    expect(choisirStation(stations, 'saint aulais 2')?.station_id).toBe(2);
+    expect(choisirStation(stations, 'Saint-Aulais')?.station_id).toBe(2);
+    expect(choisirStation(stations, '2')?.station_id).toBe(2);
+    expect(choisirStation(stations, '')?.station_id).toBe(1);
+    expect(choisirStation(stations, 'Inconnue')).toBeUndefined();
   });
 });

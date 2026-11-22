@@ -60,7 +60,8 @@ publique : sur GitHub, **Packages** › `registre-vigne` › **Package settings*
 ## Station météo Davis (WeatherLink)
 
 Le NAS peut relever votre station toutes les 15 minutes et garder l'historique
-(400 jours, dans `donnees/meteo.json`). L'app affiche alors la météo sur l'Accueil,
+(400 jours, dans `donnees/meteo.jsonl`). L'app affiche alors la météo sur l'Accueil et
+dans l'onglet **Météo** (courbes, pluie par jour),
 remplit le vent et la température des traitements, et compte la pluie tombée depuis
 chaque traitement.
 
@@ -78,7 +79,35 @@ chaque traitement.
 3. Enregistrez et redéployez le projet. Dans **Journaux**, la ligne
    `Station météo : …` doit apparaître.
 
+### Choisir sa station
+
+Si le compte WeatherLink voit plusieurs stations (stations suivies, voisins…), le NAS
+écrit leur liste dans **Journaux** (`Stations du compte WeatherLink : …`). Ajoutez le nom
+de la vôtre sous les deux lignes précédentes :
+
+```yaml
+      WEATHERLINK_STATION: "Saint-Aulais 2"
+```
+
+### Relevés en direct avec le boîtier WeatherLink Live
+
+Le boîtier répond directement sur le réseau de la maison : le NAS le lit chaque minute,
+sans passer par internet (internet reste en secours). Il faut son adresse :
+
+- dans l'interface de la box internet, liste des appareils connectés : un appareil
+  nommé « WeatherLinkLive » ou d'une marque « Davis » ; ou
+- dans l'app WeatherLink du téléphone, réglages du boîtier (Device info / IP Address).
+
+Puis ajoutez, toujours sous les lignes précédentes :
+
+```yaml
+      WEATHERLINK_LIVE: "192.168.1.xx"
+```
+
+Mieux : dans la box, réservez cette adresse au boîtier (« bail DHCP fixe ») pour
+qu'elle ne change pas. Dans l'app, l'onglet Météo indique « boîtier en direct ».
+
 Avec l'abonnement WeatherLink gratuit, la station donne un relevé toutes les 15 minutes
 mais pas l'historique : le NAS le construit lui-même à partir du jour de l'installation.
 En cas de souci, le fichier `donnees/meteo-brut.json` contient la dernière réponse de
-WeatherLink.
+WeatherLink ou du boîtier.

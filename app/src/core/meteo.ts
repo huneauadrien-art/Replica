@@ -18,12 +18,26 @@ export type Releve = {
   pluieJourMm?: number;
   pluie24hMm?: number;
   intensitePluieMmH?: number;
+  pluieMoisMm?: number;
+  pluieAnneeMm?: number;
+  /** Pluie de l'averse en cours (cumul depuis le début de l'épisode pluvieux). */
+  pluieAverseMm?: number;
   pressionHpa?: number;
+  /** Variation de pression sur 3 heures, hPa. */
+  tendancePressionHpa?: number;
+  /** Température ressentie (indice THW : température, humidité, vent), °C. */
+  ressentiC?: number;
+  rayonnementWm2?: number;
+  uv?: number;
+  /** D'où vient le relevé : boîtier WeatherLink Live sur le réseau local, ou WeatherLink sur internet. */
+  source?: 'local' | 'internet';
 };
 
 export type Meteo = {
-  /** La station est configurée sur le NAS (clé WeatherLink fournie). */
+  /** La station est configurée sur le NAS (clé WeatherLink ou adresse du boîtier fournie). */
   configuree: boolean;
+  /** Nom de la station suivie. */
+  station?: string;
   actuel?: Releve;
   /** Relevés des dernières heures, du plus ancien au plus récent. */
   releves: Releve[];
@@ -71,7 +85,8 @@ function pluie(blocs: Donnee[], base: string): number | undefined {
   if (mm != null) return mm;
   const pouces = premier(blocs, `${base}_in`);
   if (pouces != null) return pouces * POUCES_VERS_MM;
-  const clics = premier(blocs, `${base}_clicks`);
+  // Internet : suffixe _clicks ; boîtier sur le réseau local : nom seul, en clics aussi.
+  const clics = premier(blocs, `${base}_clicks`, base);
   if (clics != null) return clics * mmParClic(blocs);
   return undefined;
 }
@@ -86,13 +101,31 @@ export function lireConditionsActuelles(reponse: unknown): Releve | null {
   if (!Array.isArray(capteurs)) return null;
   const blocs: Donnee[] = capteurs.flatMap((c) => (Array.isArray(c?.data) ? (c.data as Donnee[]) : [])).filter((b) => b && typeof b === 'object');
   if (blocs.length === 0) return null;
-
   const t = premier(blocs, 'ts') ?? (reponse as { generated_at?: number }).generated_at ?? Math.floor(Date.now() / 1000);
+  return { ...releveDepuisBlocs(blocs, t), source: 'internet' };
+}
+
+/**
+ * Lit la réponse du boîtier WeatherLink Live sur le réseau local
+ * (`GET http://<adresse>/v1/current_conditions`) : mêmes noms de champs, pluie en clics.
+ */
+export function lireConditionsLocales(reponse: unknown): Releve | null {
+  const data = (reponse as { data?: { ts?: number; conditions?: unknown[] } | null })?.data;
+  if (!data || !Array.isArray(data.conditions)) return null;
+  // Types 1 (ISS, extérieur) et 3 (baromètre) ; le type 4 est l'intérieur de la maison.
+  const blocs = (data.conditions as Donnee[]).filter((b) => b && typeof b === 'object' && b.data_structure_type !== 4);
+  if (blocs.length === 0) return null;
+  return { ...releveDepuisBlocs(blocs, data.ts ?? Math.floor(Date.now() / 1000)), source: 'local' };
+}
+
+function releveDepuisBlocs(blocs: Donnee[], t: number): Releve {
   const temp = premier(blocs, 'temp', 'temp_out');
   const rosee = premier(blocs, 'dew_point');
+  const ressenti = premier(blocs, 'thw_index', 'wind_chill');
   const vent = premier(blocs, 'wind_speed_avg_last_10_min', 'wind_speed_avg_last_2_min', 'wind_speed_10_min_avg', 'wind_speed_avg_last_1_min', 'wind_speed_last', 'wind_speed');
   const rafale = premier(blocs, 'wind_speed_hi_last_10_min', 'wind_gust_10_min', 'wind_speed_hi_last_2_min');
   const pression = premier(blocs, 'bar_sea_level', 'bar', 'bar_absolute');
+  const tendance = premier(blocs, 'bar_trend');
   const intensite = pluie(blocs, 'rain_rate_last') ?? pluie(blocs, 'rain_rate');
 
   return {
@@ -100,14 +133,33 @@ export function lireConditionsActuelles(reponse: unknown): Releve | null {
     tempC: temp != null ? arrondi(F_VERS_C(temp)) : undefined,
     humidite: premier(blocs, 'hum', 'hum_out'),
     pointRoseeC: rosee != null ? arrondi(F_VERS_C(rosee)) : undefined,
+    ressentiC: ressenti != null ? arrondi(F_VERS_C(ressenti)) : undefined,
     ventKmh: vent != null ? arrondi(vent * MPH_VERS_KMH) : undefined,
     rafaleKmh: rafale != null ? arrondi(rafale * MPH_VERS_KMH) : undefined,
     ventDirection: premier(blocs, 'wind_dir_scalar_avg_last_10_min', 'wind_dir_last', 'wind_dir'),
     pluieJourMm: arrondiPluie(pluie(blocs, 'rainfall_daily') ?? pluie(blocs, 'rain_day')),
     pluie24hMm: arrondiPluie(pluie(blocs, 'rainfall_last_24_hr')),
     intensitePluieMmH: arrondiPluie(intensite),
+    pluieMoisMm: arrondiPluie(pluie(blocs, 'rainfall_monthly')),
+    pluieAnneeMm: arrondiPluie(pluie(blocs, 'rainfall_year')),
+    pluieAverseMm: arrondiPluie(pluie(blocs, 'rain_storm')),
     pressionHpa: pression != null ? arrondi(pression * INHG_VERS_HPA) : undefined,
+    tendancePressionHpa: tendance != null ? arrondi(tendance * INHG_VERS_HPA) : undefined,
+    rayonnementWm2: premier(blocs, 'solar_rad'),
+    uv: premier(blocs, 'uv_index'),
   };
+}
+
+/** Station suivie : par identifiant, ou par nom (sans tenir compte des accents ni des majuscules). */
+export function choisirStation<S extends { station_id?: number; station_id_uuid?: string; station_name?: string }>(stations: S[], souhait?: string): S | undefined {
+  if (!souhait?.trim()) return stations[0];
+  const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const v = norm(souhait);
+  return (
+    stations.find((s) => String(s.station_id) === souhait.trim() || s.station_id_uuid === souhait.trim()) ??
+    stations.find((s) => s.station_name && norm(s.station_name) === v) ??
+    stations.find((s) => s.station_name && norm(s.station_name).includes(v))
+  );
 }
 
 const arrondiPluie = (mm?: number) => (mm == null ? undefined : arrondi(mm, 1));

@@ -7,12 +7,15 @@ import { appelServeur } from './serveur';
 import { useStore } from './store';
 
 const CLE = 'registre-vigne/meteo';
+// Boîtier en direct sur le NAS : relevé chaque minute ; sinon internet, tous les quarts d'heure.
 const RAFRAICHIR_MS = 5 * 60 * 1000;
+const RAFRAICHIR_DIRECT_MS = 60 * 1000;
 
 export function useMeteo(): { meteo: Meteo | null; actualiser: () => Promise<void>; horsLigne: boolean } {
   const { synchro } = useStore();
   const [meteo, setMeteo] = useState<Meteo | null>(null);
   const [horsLigne, setHorsLigne] = useState(false);
+  const direct = meteo?.actuel?.source === 'local';
 
   const actualiser = useCallback(async () => {
     if (!synchro.serveur) return;
@@ -32,9 +35,9 @@ export function useMeteo(): { meteo: Meteo | null; actualiser: () => Promise<voi
       .then((t) => t && setMeteo((m) => m ?? (JSON.parse(t) as Meteo)))
       .catch(() => {});
     void actualiser();
-    const i = setInterval(() => void actualiser(), RAFRAICHIR_MS);
+    const i = setInterval(() => void actualiser(), direct ? RAFRAICHIR_DIRECT_MS : RAFRAICHIR_MS);
     return () => clearInterval(i);
-  }, [actualiser]);
+  }, [actualiser, direct]);
 
   return { meteo, actualiser, horsLigne };
 }

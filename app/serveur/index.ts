@@ -8,10 +8,10 @@
 //   SITE        dossier de la version web (./site par défaut)
 
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
-import { lireConditionsActuelles, pluieParJour, type Meteo, type Releve } from '../src/core/meteo';
+import { choisirStation, lireConditionsActuelles, lireConditionsLocales, pluieParJour, type Meteo, type Releve } from '../src/core/meteo';
 import { compter, etatServeurVide, synchroniserServeur, type Changements, type EtatServeur } from '../src/core/sync';
 
 const CODE = process.env.CODE ?? '';
@@ -123,22 +123,90 @@ function servirSite(req: IncomingMessage, res: ServerResponse) {
 }
 
 // --- station météo (WeatherLink) -------------------------------------------
+//
+// Deux sources, la première disponible gagne :
+// 1. le boîtier WeatherLink Live sur le réseau local (WEATHERLINK_LIVE = son adresse IP) :
+//    relevé chaque minute, sans abonnement ;
+// 2. WeatherLink sur internet (WEATHERLINK_KEY + WEATHERLINK_SECRET, créés dans le compte
+//    WeatherLink) : relevé toutes les 15 minutes avec l'abonnement gratuit.
+// Un relevé est gardé toutes les 5 minutes, 400 jours, dans donnees/meteo.jsonl.
 
-/** Clé et secret créés dans le compte WeatherLink (Account › Generate v2 Key). */
 const WL_CLE = process.env.WEATHERLINK_KEY ?? '';
 const WL_SECRET = process.env.WEATHERLINK_SECRET ?? '';
-/** Facultatif : sinon, la première station du compte. */
-let wlStation = process.env.WEATHERLINK_STATION ?? '';
-const FICHIER_METEO = join(DONNEES, 'meteo.json');
-/** Dernière réponse brute de WeatherLink, pour vérifier les champs reçus en cas de souci. */
-const FICHIER_METEO_BRUT = join(DONNEES, 'meteo-brut.json');
-const JOURS_METEO = 400;
+/** Station à suivre : son nom (« Saint-Aulais 2 ») ou son numéro ; sinon la première du compte. */
+const WL_STATION = process.env.WEATHERLINK_STATION ?? '';
+/** Adresse du boîtier sur le réseau local, par exemple 192.168.1.40. */
+const WL_LIVE = (process.env.WEATHERLINK_LIVE ?? '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 /** Adresse de l'API (modifiable seulement pour les tests). */
 const WL_URL = process.env.WEATHERLINK_URL ?? 'https://api.weatherlink.com/v2';
-const INTERVALLE_METEO_MS = 15 * 60 * 1000;
+const FICHIER_METEO = join(DONNEES, 'meteo.jsonl');
+const ANCIEN_FICHIER_METEO = join(DONNEES, 'meteo.json');
+/** Dernière réponse brute reçue, pour vérifier les champs en cas de souci. */
+const FICHIER_METEO_BRUT = join(DONNEES, 'meteo-brut.json');
+const JOURS_METEO = 400;
+const PAS_SAUVEGARDE_S = 5 * 60;
 
-let releves: Releve[] = existsSync(FICHIER_METEO) ? ((JSON.parse(readFileSync(FICHIER_METEO, 'utf8')) as { releves?: Releve[] }).releves ?? []) : [];
-let erreurMeteo: string | undefined;
+let releves: Releve[] = chargerReleves();
+let actuel: Releve | undefined = releves[releves.length - 1];
+let nomStation = '';
+let stationInternet = '';
+let erreurLocale: string | undefined;
+let erreurInternet: string | undefined;
+
+function chargerReleves(): Releve[] {
+  const limite = Date.now() / 1000 - JOURS_METEO * 86400;
+  let liste: Releve[] = [];
+  if (existsSync(FICHIER_METEO))
+    liste = readFileSync(FICHIER_METEO, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => {
+        try {
+          return JSON.parse(l) as Releve;
+        } catch {
+          return null;
+        }
+      })
+      .filter((r): r is Releve => !!r);
+  else if (existsSync(ANCIEN_FICHIER_METEO)) liste = (JSON.parse(readFileSync(ANCIEN_FICHIER_METEO, 'utf8')) as { releves?: Releve[] }).releves ?? [];
+  liste = liste.filter((r) => r.t >= limite).sort((a, b) => a.t - b.t);
+  // Réécrit le fichier sans les relevés trop anciens.
+  writeFileSync(FICHIER_METEO, liste.map((r) => JSON.stringify(r)).join('\n') + (liste.length ? '\n' : ''));
+  return liste;
+}
+
+/** Nouveau relevé : toujours l'actuel ; gardé dans l'historique toutes les 5 minutes. */
+function recevoir(r: Releve) {
+  if (actuel && r.t < actuel.t) return;
+  // Un relevé internet ne remplace pas un relevé local récent (plus précis, plus frais).
+  if (r.source === 'internet' && actuel?.source === 'local' && Date.now() / 1000 - actuel.t < 10 * 60) return;
+  actuel = r;
+  const dernier = releves[releves.length - 1];
+  if (!dernier || r.t - dernier.t >= PAS_SAUVEGARDE_S) {
+    releves.push(r);
+    appendFileSync(FICHIER_METEO, JSON.stringify(r) + '\n');
+    const limite = Date.now() / 1000 - JOURS_METEO * 86400;
+    if (releves[0] && releves[0].t < limite) releves = releves.filter((x) => x.t >= limite);
+  }
+}
+
+async function interrogerBoitier() {
+  if (!WL_LIVE) return;
+  try {
+    const r = await fetch(`http://${WL_LIVE}/v1/current_conditions`, { signal: AbortSignal.timeout(10_000) });
+    if (!r.ok) throw new Error(`le boîtier a répondu une erreur (${r.status})`);
+    const brut = (await r.json()) as { data?: { did?: string } };
+    writeFileSync(FICHIER_METEO_BRUT, JSON.stringify(brut, null, 1));
+    const releve = lireConditionsLocales(brut);
+    if (!releve) throw new Error('réponse du boîtier sans données de capteur (voir meteo-brut.json)');
+    if (!nomStation) nomStation = `WeatherLink Live ${brut.data?.did ?? ''}`.trim();
+    erreurLocale = undefined;
+    recevoir(releve);
+  } catch (e) {
+    erreurLocale = `Boîtier WeatherLink Live (${WL_LIVE}) injoignable : ${(e as Error).message}`;
+    console.error(erreurLocale);
+  }
+}
 
 async function appelWeatherLink(chemin: string): Promise<unknown> {
   const r = await fetch(`${WL_URL}${chemin}${chemin.includes('?') ? '&' : '?'}api-key=${encodeURIComponent(WL_CLE)}`, {
@@ -150,47 +218,52 @@ async function appelWeatherLink(chemin: string): Promise<unknown> {
   return r.json();
 }
 
-async function interrogerStation() {
+async function interrogerInternet() {
   if (!WL_CLE || !WL_SECRET) return;
   try {
-    if (!wlStation) {
-      const { stations } = (await appelWeatherLink('/stations')) as { stations?: { station_id?: number; station_name?: string }[] };
-      if (!stations?.length) throw new Error('Aucune station sur ce compte WeatherLink.');
-      wlStation = String(stations[0].station_id);
-      console.log(`Station météo : ${stations[0].station_name ?? wlStation}`);
+    if (!stationInternet) {
+      type Station = { station_id?: number; station_id_uuid?: string; station_name?: string };
+      const { stations = [] } = (await appelWeatherLink('/stations')) as { stations?: Station[] };
+      console.log(`Stations du compte WeatherLink : ${stations.map((s) => `« ${s.station_name} » (n° ${s.station_id})`).join(', ') || 'aucune'}`);
+      const choisie = choisirStation(stations, WL_STATION);
+      if (!choisie) throw new Error(`Station « ${WL_STATION} » introuvable sur ce compte WeatherLink.`);
+      stationInternet = String(choisie.station_id);
+      nomStation = choisie.station_name ?? stationInternet;
+      console.log(`Station météo : ${nomStation}`);
     }
-    const brut = await appelWeatherLink(`/current/${encodeURIComponent(wlStation)}`);
-    writeFileSync(FICHIER_METEO_BRUT, JSON.stringify(brut, null, 1));
+    const brut = await appelWeatherLink(`/current/${encodeURIComponent(stationInternet)}`);
+    if (!WL_LIVE) writeFileSync(FICHIER_METEO_BRUT, JSON.stringify(brut, null, 1));
     const r = lireConditionsActuelles(brut);
     if (!r) throw new Error('Réponse de WeatherLink sans données de capteur (voir meteo-brut.json).');
-    if (releves[releves.length - 1]?.t !== r.t) {
-      releves.push(r);
-      const limite = Date.now() / 1000 - JOURS_METEO * 86400;
-      releves = releves.filter((x) => x.t >= limite);
-      const tmp = `${FICHIER_METEO}.tmp`;
-      writeFileSync(tmp, JSON.stringify({ releves }));
-      renameSync(tmp, FICHIER_METEO);
-    }
-    erreurMeteo = undefined;
+    erreurInternet = undefined;
+    recevoir(r);
   } catch (e) {
-    erreurMeteo = (e as Error).message;
-    console.error(`Météo : ${erreurMeteo}`);
+    erreurInternet = (e as Error).message;
+    console.error(`Météo : ${erreurInternet}`);
   }
 }
 
 function meteoPourApp(): Meteo {
   const depuis = Date.now() / 1000 - 48 * 3600;
+  const recents = releves.filter((r) => r.t >= depuis);
+  // Le relevé actuel (chaque minute) termine la courbe s'il n'est pas encore gardé.
+  if (actuel && recents[recents.length - 1]?.t !== actuel.t) recents.push(actuel);
+  // Erreur à montrer : celle du boîtier s'il est prévu et en panne ; celle d'internet si c'est la source utilisée.
+  const erreurs = [WL_LIVE ? erreurLocale : undefined, !WL_LIVE || erreurLocale ? erreurInternet : undefined].filter(Boolean);
   return {
-    configuree: !!(WL_CLE && WL_SECRET),
-    actuel: releves[releves.length - 1],
-    releves: releves.filter((r) => r.t >= depuis),
-    pluieParJour: pluieParJour(releves),
-    erreur: erreurMeteo,
+    configuree: !!(WL_LIVE || (WL_CLE && WL_SECRET)),
+    station: nomStation || undefined,
+    actuel,
+    releves: recents,
+    pluieParJour: pluieParJour(actuel ? [...releves, actuel] : releves),
+    erreur: erreurs.join(' ; ') || undefined,
   };
 }
 
-void interrogerStation();
-setInterval(() => void interrogerStation(), INTERVALLE_METEO_MS);
+void interrogerBoitier();
+void interrogerInternet();
+setInterval(() => void interrogerBoitier(), 60 * 1000);
+setInterval(() => void interrogerInternet(), 15 * 60 * 1000);
 
 const serveur = createServer(async (req, res) => {
   // L'app web peut aussi être ouverte depuis une autre adresse (GitHub Pages) : on autorise les appels.
