@@ -10,7 +10,7 @@ Calcul de l'IFT par parcelle et par culture,indicateurs,must,yes,no,méthode pub
 Carte du parcellaire,carte,should,yes,partial,aperçus sans fond de carte
 Cahier d'épandage et cumul d'azote,fertilisation,should,yes,no,
 Plan prévisionnel de fumure (PPF),fertilisation,should,yes,no,module en option chez Smag
-Matériel et coût horaire,matériel,should,yes,no,
+Matériel et coût horaire,matériel,should,yes,partial,carburant et entretien par matériel ; pas de coût horaire
 Personnel et heures,personnel,should,yes,no,
 Coûts de production et marges par culture,indicateurs,should,yes,no,
 ZNT et SPE gérées automatiquement,réglementaire,should,yes,partial,ZNT saisie sur le produit sans carte

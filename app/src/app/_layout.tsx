@@ -23,6 +23,12 @@ export default function Racine() {
         <Stack.Screen name="traitement/[id]" options={{ title: 'Traitement' }} />
         <Stack.Screen name="ephy" options={{ title: 'Produits autorisés (E-Phy)' }} />
         <Stack.Screen name="ift" options={{ title: 'IFT de la campagne' }} />
+        <Stack.Screen name="carburant/index" options={{ title: 'Carburant' }} />
+        <Stack.Screen name="carburant/[id]" options={{ title: 'Carburant' }} />
+        <Stack.Screen name="cuve/[id]" options={{ title: 'Cuve' }} />
+        <Stack.Screen name="materiel/index" options={{ title: 'Matériel' }} />
+        <Stack.Screen name="materiel/[id]" options={{ title: 'Matériel' }} />
+        <Stack.Screen name="entretien/[id]" options={{ title: 'Entretien' }} />
         <Stack.Screen name="reglages" options={{ title: 'Serveur NAS' }} />
         <Stack.Screen name="factures/index" options={{ title: "Factures d'achat" }} />
         <Stack.Screen name="factures/[id]" options={{ title: 'Facture' }} />

@@ -14,7 +14,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { construireCatalogue, FORMAT_EPHY, type CatalogueEphy } from '../src/core/ephy';
 import { choisirStation, lireConditionsActuelles, lireConditionsLocales, pluieParJour, type Meteo, type Releve } from '../src/core/meteo';
-import { compter, etatServeurVide, synchroniserServeur, type Changements, type EtatServeur } from '../src/core/sync';
+import { COLLECTIONS, compter, etatServeurVide, synchroniserServeur, type Changements, type EtatServeur } from '../src/core/sync';
 import { extraireZip } from './zip';
 
 const CODE = process.env.CODE ?? '';
@@ -365,7 +365,7 @@ const serveur = createServer(async (req, res) => {
       const r = synchroniserServeur(etat, changements ?? {}, Number(depuis) || 0);
       etat = r.etat;
       if (r.modifie) enregistrer();
-      return json(res, 200, { rev: r.rev, recues: r.recues });
+      return json(res, 200, { rev: r.rev, recues: r.recues, collections: COLLECTIONS });
     }
     const piece = url.match(/^\/api\/pieces\/([^/]+)$/);
     if (piece) {

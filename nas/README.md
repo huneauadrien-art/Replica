@@ -44,9 +44,10 @@ Ensuite chaque saisie part au NAS dans les secondes qui suivent, ou au retour du
 ce n'est **pas** une mise à jour. Pour mettre à jour :
 
 1. **Docker** › **Projet** › `registre-vigne` : **Arrêter**.
-2. **Docker** › **Image** : supprimer `ghcr.io/huneauadrien-art/registre-vigne`
-   (au besoin, supprimer d'abord le conteneur `registre-vigne` dans **Conteneur**).
-3. **Projet** › `registre-vigne` : **Démarrer** / **Déployer** : le NAS télécharge la dernière image.
+2. **Docker** › **Conteneur** : supprimer le conteneur `registre-vigne` (sans cocher la
+   suppression des données). **Ne supprimez jamais le projet** : il contient vos réglages.
+3. **Docker** › **Image** : supprimer `ghcr.io/huneauadrien-art/registre-vigne`.
+4. **Projet** › `registre-vigne` : **Démarrer** / **Déployer** : le NAS télécharge la dernière image.
 
 Les données du dossier `donnees` sont conservées. Pour vérifier : dans l'app, écran
 **Serveur NAS**, la version du NAS doit être celle de l'app.

@@ -2,8 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { fmt, lignesRegistre, registreCsv, registreHtml } from '../../core/registre';
-import { ajouterSauvegarde, compterFiches, lireSauvegarde } from '../../core/sauvegarde';
-import type { Donnees } from '../../core/types';
+import { ajouterSauvegarde, compterFiches, lireSauvegarde, type Sauvegarde } from '../../core/sauvegarde';
 import { strFromU8 } from 'fflate';
 import { choisirFichier, partagerPdf, partagerTexte } from '../../data/fichiers';
 import { useStore } from '../../data/store';
@@ -11,7 +10,7 @@ import { Bouton, Carte, confirmer, Ecran, informer, Ligne, ListeAlertes, Puce, S
 
 export default function Registre() {
   const { donnees: d, modifier } = useStore();
-  const [restauration, setRestauration] = useState<Donnees | null>(null);
+  const [restauration, setRestauration] = useState<Sauvegarde | null>(null);
   const [erreurRestauration, setErreurRestauration] = useState<string | null>(null);
   const anneeCourante = new Date().getFullYear();
   const annees = [...new Set([anneeCourante, ...d.traitements.map((t) => Number(t.date.slice(0, 4)))])]
@@ -50,7 +49,7 @@ export default function Registre() {
       mode === 'remplacer' &&
       !(await confirmer(
         'Remplacer toutes les données ?',
-        'Les parcelles, produits et traitements actuels seront remplacés par ceux de la sauvegarde, sur ce téléphone et sur le NAS.',
+        'Les données actuelles (parcelles, stock, traitements, matériel…) seront remplacées par celles de la sauvegarde, sur ce téléphone et sur le NAS.',
         'Remplacer',
       ))
     )
@@ -108,7 +107,7 @@ export default function Registre() {
         <Carte>
           <Texte gras>Sauvegarde lue</Texte>
           <Texte doux>
-            {nb.parcelles} parcelle(s), {nb.produits} produit(s), {nb.traitements} traitement(s), {nb.mouvements} mouvement(s) de stock.
+            {nb.parcelles} parcelle(s), {nb.produits} produit(s), {nb.traitements} traitement(s), {nb.mouvements} mouvement(s) de stock, {nb.materiels} matériel(s), {nb.carburant} mouvement(s) de carburant.
           </Texte>
           <Texte doux>
             Actuellement ici : {d.parcelles.length} parcelle(s), {d.produits.length} produit(s), {d.traitements.length} traitement(s).

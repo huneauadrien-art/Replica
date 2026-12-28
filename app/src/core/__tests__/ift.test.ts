@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { iftCampagne, iftCsv, iftDuTraitement, totalIft } from '../ift';
 import type { Donnees } from '../types';
+import { DONNEES_VIDES } from '../types';
 
 const d = (): Donnees => ({
-  version: 1,
+  ...DONNEES_VIDES,
   factures: [],
   mouvements: [],
   parcelles: [

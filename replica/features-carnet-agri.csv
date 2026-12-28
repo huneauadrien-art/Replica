@@ -1,8 +1,8 @@
 feature,area,priority,original,clone,notes
-Cuve GNR : niveau restant et livraisons,carburant,must,yes,no,menus « Ma cuve » et « Livraison »
-Plein d'un matériel à la ferme (sort de la cuve),carburant,must,yes,no,cœur supposé de l'appli
-Liste des matériels et véhicules,matériel,must,yes,no,aujourd'hui simple texte libre dans le traitement
-Journal et totaux carburant,carburant,must,yes,no,
+Cuve GNR : niveau restant et livraisons,carburant,must,yes,yes,menus « Ma cuve » et « Livraison »
+Plein d'un matériel à la ferme (sort de la cuve),carburant,must,yes,yes,cœur supposé de l'appli
+Liste des matériels et véhicules,matériel,must,yes,yes,relié au champ matériel des traitements
+Journal et totaux carburant,carburant,must,yes,yes,
 Recherche officielle des produits phyto (E-Phy),phyto,must,yes,yes,données ouvertes Anses ; remplit nom AMM dose DAR ZNT et délai de rentrée
 Épandage et pulvérisation,phyto,must,yes,partial,traitements phyto oui ; épandage non
 Parcelles,parcelles,must,yes,yes,import PAC Telepac et saisie à la main
@@ -13,9 +13,9 @@ Registre phytosanitaire,phyto,must,yes,yes,PDF et CSV
 Carte avec photo aérienne IGN et parcelles PAC,parcelles,should,yes,no,Géoplateforme IGN ; contours déjà importés chez nous
 Prévisions météo par parcelle,météo,should,yes,no,Open-Meteo ; conditions d'usage à vérifier
 Pluviométrie enregistrée,météo,should,yes,partial,automatique par la station Davis ; pas de saisie à la main
-Plein en station,carburant,should,yes,no,
-Entretien du matériel avec échéances,matériel,should,yes,no,
-Coûts d'utilisation du matériel,matériel,should,yes,no,contenu exact non observé
+Plein en station,carburant,should,yes,yes,
+Entretien du matériel avec échéances,matériel,should,yes,yes,
+Coûts d'utilisation du matériel,matériel,should,yes,partial,carburant et entretien ; pas l'amortissement
 Tâches à faire,quotidien,should,yes,no,
 Échéances et rappels,quotidien,should,yes,no,
 Notifications (cuve presque vide échéances),quotidien,should,yes,no,notifications Android à étudier avec le NAS

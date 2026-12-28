@@ -3,9 +3,12 @@ import { View } from 'react-native';
 import { fmt, nomsParcelles, quantitesUtilisees, stockActuel, stockBas, surfaceTraitee } from '../../core/registre';
 import { iftCampagne, totalIft } from '../../core/ift';
 import { pluieDepuis } from '../../core/meteo';
+import { echeances } from '../../core/carburant';
 import { useMeteo } from '../../data/meteo';
 import { aujourdhui, useStore } from '../../data/store';
 import { CarteMeteo } from '../../ui/CarteMeteo';
+import { CarteEcheance } from '../../ui/CarteEcheance';
+import { Jauge } from '../../ui/Jauge';
 import { Badge, Bouton, Carte, Ecran, Ligne, SousTitre, Texte, Titre, Vide } from '../../ui/kit';
 
 export default function Accueil() {
@@ -40,6 +43,25 @@ export default function Accueil() {
     </Carte>
   );
 
+  const cuves = d.cuves.filter((c) => !c.archive);
+  const urgents = echeances(d, aujourdhui()).filter((e) => e.etat !== 'plus-tard');
+  const ferme = (
+    <>
+      <Carte onPress={() => router.push('/carburant')}>
+        <SousTitre>⛽ Carburant</SousTitre>
+        {cuves.length === 0 ? <Texte doux>Cuve de GNR, pleins et consommation.</Texte> : cuves.map((c) => <Jauge key={c.id} cuve={c} />)}
+      </Carte>
+      {cuves.length > 0 && <Bouton titre="⛽ Faire un plein" variante="secondaire" onPress={() => router.push('/carburant/nouveau?type=plein')} />}
+      <Carte onPress={() => router.push('/materiel')}>
+        <SousTitre>🚜 Matériel</SousTitre>
+        <Texte doux>{d.materiels.length === 0 ? 'Tracteurs, pulvérisateurs, véhicules et leur entretien.' : `${d.materiels.filter((m) => !m.archive).length} matériel(s) · entretien et coûts`}</Texte>
+      </Carte>
+      {urgents.map((e) => (
+        <CarteEcheance key={e.entretien.id} e={e} />
+      ))}
+    </>
+  );
+
   if (parcelles.length === 0)
     return (
       <Ecran>
@@ -51,6 +73,7 @@ export default function Accueil() {
           </View>
         </Vide>
         <CarteMeteo meteo={meteo} horsLigne={horsLigne} />
+        {ferme}
         {nas}
       </Ecran>
     );
@@ -75,6 +98,8 @@ export default function Accueil() {
           </Texte>
         ))}
       </Carte>
+
+      {ferme}
 
       {bas.length > 0 && (
         <Carte onPress={() => router.push('/stock')}>

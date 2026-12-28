@@ -11,9 +11,10 @@ import {
   stockActuel,
 } from '../registre';
 import type { Donnees, Traitement } from '../types';
+import { DONNEES_VIDES } from '../types';
 
 const donnees = (): Donnees => ({
-  version: 1,
+  ...DONNEES_VIDES,
   factures: [],
   parcelles: [
     { id: 'p1', nom: 'Les Graves', surfaceHa: 2, contour: [] },

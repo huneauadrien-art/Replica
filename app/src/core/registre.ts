@@ -220,12 +220,14 @@ const COLONNES: [keyof LigneRegistre, string][] = [
   ['recolteMin', 'Récolte possible à partir du'],
 ];
 
+/** Cellule de CSV à la française (virgule décimale, guillemets si besoin). */
+export const cellule = (v: unknown) => {
+  const s = typeof v === 'number' ? fmt(v, 3) : String(v ?? '');
+  return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
 /** CSV lisible directement par Excel en français (point-virgule, virgule décimale). */
 export function registreCsv(lignes: LigneRegistre[]): string {
-  const cellule = (v: unknown) => {
-    const s = typeof v === 'number' ? fmt(v, 3) : String(v ?? '');
-    return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
   const corps = [
     COLONNES.map(([, t]) => t).join(';'),
     ...lignes.map((l) => COLONNES.map(([k]) => cellule(l[k])).join(';')),

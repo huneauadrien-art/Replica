@@ -17,6 +17,13 @@ describe('sauvegarde', () => {
     expect(() => lireSauvegarde('{"truc":1}')).toThrow(/pas une sauvegarde/);
   });
 
+  it('une ancienne sauvegarde n’efface pas le matériel, qu’elle ne connaît pas', () => {
+    const s = lireSauvegarde(JSON.stringify({ version: 1, parcelles: [p('a', 'A')] }));
+    const actuel: Donnees = { ...DONNEES_VIDES, materiels: [{ id: 'm', nom: 'Tracteur', type: 'tracteur' }] };
+    expect({ ...actuel, ...s }.materiels).toHaveLength(1);
+    expect(ajouterSauvegarde(actuel, s)).toMatchObject({ parcelles: [{ id: 'a' }], materiels: [{ id: 'm' }] });
+  });
+
   it('ajoute sans doublon par identifiant', () => {
     const actuel: Donnees = { ...DONNEES_VIDES, parcelles: [p('a', 'A'), p('b', 'B')] };
     const r = ajouterSauvegarde(actuel, { ...DONNEES_VIDES, parcelles: [p('b', 'B2'), p('c', 'C')] });

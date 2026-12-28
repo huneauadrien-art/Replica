@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliquerRecues, cle, compter, difference, etatServeurVide, synchroniserServeur, toutEnvoyer, type Fiche } from '../sync';
+import { appliquerRecues, cle, compter, difference, etatServeurVide, resteAEnvoyer, synchroniserServeur, toutEnvoyer, type Fiche } from '../sync';
 import { DONNEES_VIDES, type Donnees } from '../types';
 
 const parcelle = (id: string, nom: string) => ({ id, nom, surfaceHa: 1, contour: [] });
@@ -82,5 +82,16 @@ describe('deux téléphones', () => {
     const locale: Fiche = { ...d.parcelles[0], nom: 'local', maj: 50 };
     const r = appliquerRecues({ ...d, parcelles: [locale as never, d.parcelles[1]] }, { parcelles: [{ id: 'a', nom: 'serveur', maj: 40 }] }, new Map([[cle('parcelles', 'a'), locale]]));
     expect(r.parcelles.find((p) => p.id === 'a')?.nom).toBe('local');
+  });
+});
+
+describe('app et NAS de versions différentes', () => {
+  it('garde en attente les fiches que le NAS ne connaît pas encore', () => {
+    const f = { id: 'a', maj: 1 };
+    const g = { id: 'b', maj: 1 };
+    const envoyees = { 'parcelles/a': f, 'materiels/b': g };
+    expect(resteAEnvoyer(envoyees, envoyees)).toEqual({ 'materiels/b': g }); // ancien NAS : n'annonce rien
+    expect(resteAEnvoyer(envoyees, envoyees, ['parcelles', 'materiels'])).toEqual({});
+    expect(resteAEnvoyer({ 'parcelles/a': { ...f, maj: 2 } }, envoyees, ['parcelles'])).toEqual({ 'parcelles/a': { id: 'a', maj: 2 } });
   });
 });

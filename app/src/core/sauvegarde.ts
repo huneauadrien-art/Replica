@@ -1,10 +1,13 @@
 // Restauration d'une sauvegarde JSON (bouton « Exporter une sauvegarde » du registre).
 
 import { COLLECTIONS } from './sync';
-import { DONNEES_VIDES, type Donnees } from './types';
+import type { Donnees } from './types';
+
+/** Une sauvegarde ancienne n'a pas toutes les collections : celles qui manquent ne touchent pas aux données actuelles. */
+export type Sauvegarde = Partial<Omit<Donnees, 'version'>>;
 
 /** Lit le fichier exporté par l'app, en vérifiant que c'est bien une sauvegarde du registre. */
-export function lireSauvegarde(texte: string): Donnees {
+export function lireSauvegarde(texte: string): Sauvegarde {
   let brut: unknown;
   try {
     brut = JSON.parse(texte.replace(/^﻿/, ''));
@@ -14,29 +17,23 @@ export function lireSauvegarde(texte: string): Donnees {
   const d = brut as Partial<Donnees>;
   if (!d || typeof d !== 'object' || !COLLECTIONS.some((c) => Array.isArray(d[c])))
     throw new Error("Ce fichier n'est pas une sauvegarde du registre.");
-  const resultat = { ...DONNEES_VIDES } as Donnees;
+  const resultat: Sauvegarde = {};
   for (const c of COLLECTIONS) {
-    const liste = Array.isArray(d[c]) ? (d[c] as { id?: unknown }[]) : [];
-    (resultat as Record<string, unknown>)[c] = liste.filter((f) => f && typeof f.id === 'string');
+    if (!Array.isArray(d[c])) continue;
+    (resultat as Record<string, unknown>)[c] = (d[c] as { id?: unknown }[]).filter((f) => f && typeof f.id === 'string');
   }
   return resultat;
 }
 
 /** Ajoute les fiches de la sauvegarde ; une fiche de même identifiant est remplacée par celle de la sauvegarde. */
-export function ajouterSauvegarde(actuel: Donnees, sauvegarde: Donnees): Donnees {
+export function ajouterSauvegarde(actuel: Donnees, sauvegarde: Sauvegarde): Donnees {
   const resultat = { ...actuel };
   for (const c of COLLECTIONS) {
     const parId = new Map((actuel[c] as { id: string }[]).map((f) => [f.id, f]));
-    for (const f of sauvegarde[c] as { id: string }[]) parId.set(f.id, f);
+    for (const f of (sauvegarde[c] ?? []) as { id: string }[]) parId.set(f.id, f);
     (resultat as Record<string, unknown>)[c] = [...parId.values()];
   }
   return resultat;
 }
 
-export const compterFiches = (d: Donnees) => ({
-  parcelles: d.parcelles.length,
-  produits: d.produits.length,
-  traitements: d.traitements.length,
-  mouvements: d.mouvements.length,
-  factures: d.factures.length,
-});
+export const compterFiches = (d: Sauvegarde) => Object.fromEntries(COLLECTIONS.map((c) => [c, d[c]?.length ?? 0])) as Record<(typeof COLLECTIONS)[number], number>;

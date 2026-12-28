@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cultureDe, cultureDepuisCode, largeurTraitee } from '../cultures';
 import { lignesRegistre } from '../registre';
 import type { Donnees } from '../types';
+import { DONNEES_VIDES } from '../types';
 
 describe('cultures', () => {
   it('reconnaît les codes PAC courants', () => {
@@ -29,7 +30,7 @@ describe('cultures', () => {
 
   it('met la vraie culture dans le registre', () => {
     const d: Donnees = {
-      version: 1,
+      ...DONNEES_VIDES,
   factures: [],
       parcelles: [{ id: 'b', nom: 'Le Champ', surfaceHa: 3, codeCulture: 'BTH', contour: [] }],
       produits: [{ id: 'x', nom: 'Herbicide', unite: 'L' }],

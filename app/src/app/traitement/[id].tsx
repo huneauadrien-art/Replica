@@ -210,6 +210,19 @@ export default function FicheTraitement() {
       <SousTitre>Détails</SousTitre>
       <Champ label="Opérateur" value={operateur} onChangeText={setOperateur} />
       <Champ label="Matériel" value={materiel} onChangeText={setMateriel} placeholder="Pulvérisateur" />
+      {d.materiels.some((m) => !m.archive) && (
+        <Ligne>
+          {d.materiels
+            .filter((m) => !m.archive && m.type !== 'vehicule')
+            .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+            .map((m) => {
+              // Le registre garde le nom écrit : « Tracteur + Pulvé ».
+              const noms = materiel.split('+').map((x) => x.trim()).filter(Boolean);
+              const pris = noms.includes(m.nom);
+              return <Puce key={m.id} titre={m.nom} actif={pris} onPress={() => setMateriel((pris ? noms.filter((n) => n !== m.nom) : [...noms, m.nom]).join(' + '))} />;
+            })}
+        </Ligne>
+      )}
       <Champ label="Cible" value={cible} onChangeText={setCible} placeholder="Mildiou, oïdium…" />
       <Ligne>
         <View style={{ flex: 1 }}>

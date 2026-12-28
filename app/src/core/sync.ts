@@ -10,7 +10,11 @@
 
 import type { Donnees } from './types';
 
-export const COLLECTIONS = ['parcelles', 'produits', 'mouvements', 'traitements', 'factures'] as const;
+export const COLLECTIONS = ['parcelles', 'produits', 'mouvements', 'traitements', 'factures', 'materiels', 'cuves', 'carburant', 'entretiens'] as const;
+/** Collections connues des NAS qui n'annoncent pas encore les leurs. */
+const COLLECTIONS_ANCIENNES: readonly string[] = ['parcelles', 'produits', 'mouvements', 'traitements', 'factures'];
+/** Change quand une collection s'ajoute : le téléphone relit alors tout le NAS une fois. */
+export const SCHEMA = COLLECTIONS.join(',');
 export type Collection = (typeof COLLECTIONS)[number];
 
 export type Fiche = { id: string; maj?: number; supprime?: boolean; [champ: string]: unknown };
@@ -69,6 +73,16 @@ export function appliquerRecues(d: Donnees, recues: Changements, enAttente: Map<
   return resultat;
 }
 
+/**
+ * Ce qui reste à envoyer après un envoi réussi : les fiches modifiées entre-temps, et celles
+ * d'une collection que le NAS ne connaît pas encore (il faut d'abord le mettre à jour).
+ */
+export function resteAEnvoyer(enAttente: Record<string, Fiche>, envoyees: Record<string, Fiche>, collectionsNas: readonly string[] = COLLECTIONS_ANCIENNES): Record<string, Fiche> {
+  const reste = { ...enAttente };
+  for (const [k, f] of Object.entries(envoyees)) if (reste[k] === f && collectionsNas.includes(k.split('/')[0])) delete reste[k];
+  return reste;
+}
+
 /** Toutes les fiches d'un état, horodatées, pour un premier envoi au serveur. */
 export function toutEnvoyer(d: Donnees, maintenant: number): Changements {
   const c: Changements = {};
@@ -85,7 +99,7 @@ export type EtatServeur = {
 
 export const etatServeurVide = (): EtatServeur => ({
   rev: 0,
-  fiches: { parcelles: {}, produits: {}, mouvements: {}, traitements: {}, factures: {} },
+  fiches: Object.fromEntries(COLLECTIONS.map((c) => [c, {}])) as EtatServeur['fiches'],
 });
 
 /**

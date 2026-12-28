@@ -155,6 +155,77 @@ export type Traitement = {
   notes?: string;
 };
 
+export type TypeMateriel = 'tracteur' | 'enjambeur' | 'pulverisateur' | 'outil' | 'vehicule' | 'autre';
+
+export type Materiel = {
+  id: string;
+  /** Heure de la dernière modification (synchronisation avec le NAS). */
+  maj?: number;
+  nom: string;
+  type: TypeMateriel;
+  /** Ce que compte le compteur ; absent : pas de compteur. */
+  compteur?: 'h' | 'km';
+  /** Compteur au moment de l'ajout dans l'app. */
+  compteurInitial?: number;
+  immatriculation?: string;
+  notes?: string;
+  archive?: boolean;
+};
+
+export type Cuve = {
+  id: string;
+  /** Heure de la dernière modification (synchronisation avec le NAS). */
+  maj?: number;
+  nom: string;
+  capaciteL?: number;
+  /** En dessous, l'app affiche une alerte. */
+  seuilL?: number;
+  archive?: boolean;
+};
+
+/**
+ * Mouvement de carburant. `litres` : quantité livrée ou mise dans le matériel ;
+ * pour une jauge, le niveau mesuré dans la cuve (il remplace le niveau calculé).
+ */
+export type Carburant = {
+  id: string;
+  /** Heure de la dernière modification (synchronisation avec le NAS). */
+  maj?: number;
+  type: 'livraison' | 'plein' | 'jauge';
+  /** AAAA-MM-JJ */
+  date: string;
+  /** HH:MM */
+  heure?: string;
+  litres: number;
+  /** Absente pour un plein en station. */
+  cuveId?: string;
+  materielId?: string;
+  /** Compteur du matériel au moment du plein. */
+  compteur?: number;
+  /** Prix HT par litre (livraison ou plein en station). */
+  prixL?: number;
+  fournisseur?: string;
+  operateur?: string;
+  note?: string;
+};
+
+export type Entretien = {
+  id: string;
+  /** Heure de la dernière modification (synchronisation avec le NAS). */
+  maj?: number;
+  materielId: string;
+  /** AAAA-MM-JJ */
+  date: string;
+  /** Vidange, filtres, contrôle du pulvérisateur… */
+  libelle: string;
+  compteur?: number;
+  coutHT?: number;
+  /** Prochaine échéance, au compteur et / ou à une date. */
+  prochainCompteur?: number;
+  prochaineDate?: string;
+  note?: string;
+};
+
 export type Donnees = {
   version: 1;
   parcelles: Parcelle[];
@@ -162,6 +233,10 @@ export type Donnees = {
   mouvements: MouvementStock[];
   traitements: Traitement[];
   factures: FactureAchat[];
+  materiels: Materiel[];
+  cuves: Cuve[];
+  carburant: Carburant[];
+  entretiens: Entretien[];
 };
 
 export const DONNEES_VIDES: Donnees = {
@@ -171,4 +246,8 @@ export const DONNEES_VIDES: Donnees = {
   mouvements: [],
   traitements: [],
   factures: [],
+  materiels: [],
+  cuves: [],
+  carburant: [],
+  entretiens: [],
 };

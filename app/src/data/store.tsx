@@ -4,7 +4,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { appliquerRecues, cle, COLLECTIONS, difference, toutEnvoyer, type Changements, type Collection, type Fiche } from '../core/sync';
+import { appliquerRecues, cle, COLLECTIONS, difference, resteAEnvoyer, SCHEMA, toutEnvoyer, type Changements, type Collection, type Fiche } from '../core/sync';
 import { DONNEES_VIDES, type Donnees } from '../core/types';
 import { versBase64 } from '../core/base64';
 import { garderLocal, lireLocal } from './pieces';
@@ -18,6 +18,8 @@ type EtatSync = {
   serveur?: Serveur;
   /** Dernier numéro de changement reçu du serveur. */
   rev: number;
+  /** Collections connues de l'app lors de la dernière écriture. */
+  schema?: string;
   /** Fiches modifiées ici et pas encore envoyées, par clé « collection/id ». */
   enAttente: Record<string, Fiche>;
   /** Pièces jointes (factures) gardées sur ce téléphone et pas encore envoyées au NAS. */
@@ -66,7 +68,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setDonnees(d);
     AsyncStorage.setItem(CLE, JSON.stringify(d)).catch(() => {});
   }, []);
-  const ecrireS = useCallback((s: EtatSync) => {
+  const ecrireS = useCallback((etat: EtatSync) => {
+    const s = { ...etat, schema: SCHEMA };
     refS.current = s;
     setSync(s);
     AsyncStorage.setItem(CLE_SYNC, JSON.stringify(s)).catch(() => {});
@@ -81,6 +84,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         if (texteSync) {
           refS.current = { rev: 0, enAttente: {}, ...(JSON.parse(texteSync) as Partial<EtatSync>) };
+          // App mise à jour : l'ancienne version a pu ignorer des fiches d'une collection nouvelle. On relit tout.
+          if (refS.current.schema !== SCHEMA) refS.current = { ...refS.current, rev: 0 };
           setSync(refS.current);
         }
       })
@@ -97,10 +102,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const changements: Changements = {};
     for (const [k, f] of Object.entries(envoyees)) (changements[k.split('/')[0] as Collection] ??= []).push(f);
     try {
-      const r = await appelServeur<{ rev: number; recues: Changements }>(s.serveur, '/api/sync', { depuis: s.rev, changements });
+      const r = await appelServeur<{ rev: number; recues: Changements; collections?: string[] }>(s.serveur, '/api/sync', { depuis: s.rev, changements });
       // Ce qui a été modifié pendant l'envoi reste en attente pour le prochain passage.
-      const restant = { ...refS.current.enAttente };
-      for (const [k, f] of Object.entries(envoyees)) if (restant[k] === f) delete restant[k];
+      const restant = resteAEnvoyer(refS.current.enAttente, envoyees, r.collections);
       ecrireD(appliquerRecues(refD.current, r.recues, new Map(Object.entries(restant))));
       ecrireS({ ...refS.current, rev: r.rev, enAttente: restant, dernier: { quand: Date.now(), ok: true } });
       // Puis les pièces jointes, une par une : une coupure n'en perd aucune.
