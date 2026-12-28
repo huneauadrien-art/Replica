@@ -54,3 +54,10 @@ export async function telechargerPiece(s: Serveur, id: string): Promise<Uint8Arr
   if (!reponse.ok) throw new Error(`Le NAS a répondu une erreur (${reponse.status}).`);
   return new Uint8Array(await reponse.arrayBuffer());
 }
+
+/** Catalogue E-Phy compressé, tel que gardé par le NAS. */
+export async function telechargerEphy(s: Serveur): Promise<Uint8Array> {
+  const reponse = await fetch(`${s.url}/api/ephy/catalogue`, { headers: { authorization: `Bearer ${s.code}` } });
+  if (!reponse.ok) throw new Error(`Le NAS a répondu une erreur (${reponse.status}).`);
+  return new Uint8Array(await reponse.arrayBuffer());
+}

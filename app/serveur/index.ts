@@ -11,8 +11,11 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { construireCatalogue, FORMAT_EPHY, type CatalogueEphy } from '../src/core/ephy';
 import { choisirStation, lireConditionsActuelles, lireConditionsLocales, pluieParJour, type Meteo, type Releve } from '../src/core/meteo';
 import { compter, etatServeurVide, synchroniserServeur, type Changements, type EtatServeur } from '../src/core/sync';
+import { extraireZip } from './zip';
 
 const CODE = process.env.CODE ?? '';
 const PORT = Number(process.env.PORT ?? 8080);
@@ -265,6 +268,69 @@ void interrogerInternet();
 setInterval(() => void interrogerBoitier(), 60 * 1000);
 setInterval(() => void interrogerInternet(), 15 * 60 * 1000);
 
+// --- catalogue officiel des produits phyto (E-Phy) --------------------------
+//
+// Données ouvertes de l'Anses sur data.gouv.fr, mises à jour chaque semaine. Le NAS les
+// télécharge tous les 3 jours et garde un catalogue réduit dans donnees/ephy.json.gz.
+
+/** Adresse stable du zip CSV UTF-8 (modifiable seulement pour les tests). */
+const EPHY_URL = process.env.EPHY_URL ?? 'https://www.data.gouv.fr/api/1/datasets/r/cb51408e-2b97-43a4-94e2-c0de5c3bf5b2';
+const FICHIER_EPHY = join(DONNEES, 'ephy.json.gz');
+const AGE_EPHY_MS = 3 * 86400_000;
+const RETIRES_GARDES_ANS = 8;
+
+let ephyDate: string | undefined;
+let ephyErreur: string | undefined;
+let ephyEnCours = false;
+
+if (existsSync(FICHIER_EPHY))
+  try {
+    const c = JSON.parse(gunzipSync(readFileSync(FICHIER_EPHY)).toString('utf8')) as CatalogueEphy;
+    if (c.format === FORMAT_EPHY) ephyDate = c.date;
+  } catch {
+    // Fichier abîmé : il sera téléchargé à nouveau.
+  }
+
+async function actualiserEphy() {
+  if (ephyEnCours || (ephyDate && Date.now() - statSync(FICHIER_EPHY).mtimeMs < AGE_EPHY_MS)) return;
+  ephyEnCours = true;
+  try {
+    const r = await fetch(EPHY_URL, { signal: AbortSignal.timeout(120_000) });
+    if (!r.ok) throw new Error(`data.gouv.fr a répondu une erreur (${r.status})`);
+    const zip = Buffer.from(await r.arrayBuffer());
+    // Le nom du fichier porte la date des données : …-csv-20261223-utf8.zip
+    const j = r.url.match(/(20\d{2})(\d{2})(\d{2})-utf8/);
+    const date = j ? `${j[1]}-${j[2]}-${j[3]}` : new Date().toISOString().slice(0, 10);
+    const lire = (nom: string) => {
+      const f = extraireZip(zip, nom);
+      if (!f) throw new Error(`fichier ${nom} absent du zip`);
+      return f.toString('utf8');
+    };
+    const limite = `${new Date().getFullYear() - RETIRES_GARDES_ANS}-01-01`;
+    const c = construireCatalogue(
+      { produits: lire('produits_utf8.csv'), usages: lire('usages_des_produits_autorises_utf8.csv'), conditions: lire('produits_condition_emploi_utf8.csv') },
+      date,
+      limite,
+    );
+    // Un fichier tronqué ne remplace pas un bon catalogue.
+    if (c.produits.filter((p) => p.usages.length > 0).length < Number(process.env.EPHY_MIN ?? 500)) throw new Error('catalogue incomplet');
+    const tmp = `${FICHIER_EPHY}.tmp`;
+    writeFileSync(tmp, gzipSync(JSON.stringify(c)));
+    renameSync(tmp, FICHIER_EPHY);
+    ephyDate = date;
+    ephyErreur = undefined;
+    console.log(`Catalogue E-Phy du ${date} : ${c.produits.length} produits.`);
+  } catch (e) {
+    ephyErreur = `Catalogue E-Phy non téléchargé : ${(e as Error).message}`;
+    console.error(ephyErreur);
+  } finally {
+    ephyEnCours = false;
+  }
+}
+
+void actualiserEphy();
+setInterval(() => void actualiserEphy(), 3600_000);
+
 const serveur = createServer(async (req, res) => {
   // L'app web peut aussi être ouverte depuis une autre adresse (GitHub Pages) : on autorise les appels.
   res.setHeader('access-control-allow-origin', '*');
@@ -277,6 +343,17 @@ const serveur = createServer(async (req, res) => {
     if (url === '/api/meteo' && req.method === 'GET') {
       if (!autorise(req)) return json(res, 401, { erreur: "Code d'accès incorrect." });
       return json(res, 200, meteoPourApp());
+    }
+    if (url === '/api/ephy' && req.method === 'GET') {
+      if (!autorise(req)) return json(res, 401, { erreur: "Code d'accès incorrect." });
+      return json(res, 200, { format: FORMAT_EPHY, date: ephyDate, enCours: ephyEnCours, erreur: ephyErreur });
+    }
+    if (url === '/api/ephy/catalogue' && req.method === 'GET') {
+      if (!autorise(req)) return json(res, 401, { erreur: "Code d'accès incorrect." });
+      if (!ephyDate) return json(res, 404, { erreur: 'catalogue pas encore téléchargé' });
+      // Envoyé tel quel (compressé) : l'app le garde ainsi et le décompresse elle-même.
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' });
+      return res.end(readFileSync(FICHIER_EPHY));
     }
     if (url === '/api/etat' && req.method === 'GET') {
       if (!autorise(req)) return json(res, 401, { erreur: "Code d'accès incorrect." });

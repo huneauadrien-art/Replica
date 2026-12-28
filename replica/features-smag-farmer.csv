@@ -20,7 +20,7 @@ Export pour l'enquête Stat'Phyto,réglementaire,could,yes,no,
 Score de diversité et export XML PAC,pac,could,yes,no,
 Plusieurs exploitations,paramètres,could,yes,no,
 Assistant vocal de saisie,mobile,could,yes,no,annoncé par Smag
-Catalogue officiel des produits (E-Phy Anses),réglementaire,should,no,no,ajout : données publiques
+Catalogue officiel des produits (E-Phy Anses),réglementaire,should,no,yes,ajout : données publiques
 Suivi GPS du pulvérisateur et surface traitée,gps,must,no,no,ajout : étape 2 demandée
 Indices satellite et modulation,précision,could,yes,skip,données de partenaires payants
 Certification ministérielle de l'IFT,indicateurs,could,yes,skip,certification propre à Smag

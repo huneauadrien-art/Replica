@@ -3,7 +3,7 @@ Cuve GNR : niveau restant et livraisons,carburant,must,yes,no,menus « Ma cuve �
 Plein d'un matériel à la ferme (sort de la cuve),carburant,must,yes,no,cœur supposé de l'appli
 Liste des matériels et véhicules,matériel,must,yes,no,aujourd'hui simple texte libre dans le traitement
 Journal et totaux carburant,carburant,must,yes,no,
-Recherche officielle des produits phyto (E-Phy),phyto,must,yes,no,données ouvertes Anses ; remplirait nom et AMM ; doses et délais à vérifier dans les fichiers
+Recherche officielle des produits phyto (E-Phy),phyto,must,yes,yes,données ouvertes Anses ; remplit nom AMM dose DAR ZNT et délai de rentrée
 Épandage et pulvérisation,phyto,must,yes,partial,traitements phyto oui ; épandage non
 Parcelles,parcelles,must,yes,yes,import PAC Telepac et saisie à la main
 Travaux des champs (semis travail du sol récolte…),interventions,must,yes,no,déjà dans la liste « reste à faire »

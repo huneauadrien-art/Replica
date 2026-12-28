@@ -111,3 +111,11 @@ Avec l'abonnement WeatherLink gratuit, la station donne un relevé toutes les 15
 mais pas l'historique : le NAS le construit lui-même à partir du jour de l'installation.
 En cas de souci, le fichier `donnees/meteo-brut.json` contient la dernière réponse de
 WeatherLink ou du boîtier.
+
+## Catalogue officiel des produits phyto (E-Phy)
+
+Rien à régler : le NAS télécharge le catalogue de l'Anses sur data.gouv.fr au démarrage,
+puis tous les 3 jours (il lui faut un accès à internet). Dans **Journaux**, la ligne
+`Catalogue E-Phy du … : … produits.` doit apparaître. Chaque téléphone relié en garde une
+copie pour chercher sans réseau, après une première ouverture de **Stock** ›
+**Produits autorisés (E-Phy)** à portée du NAS.

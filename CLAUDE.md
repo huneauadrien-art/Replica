@@ -13,7 +13,8 @@ sait lancer des commandes.
     (`registre.ts`, `factures.ts`, `facturx.ts` Factur-X/CII, `facturePdf.ts` +
     `pdfTexte.ts` + `pdfFlux.ts` lecture des PDF classiques, `sync.ts`,
     `shapefile.ts` + `importParcelles.ts` import PAC Telepac, `cultures.ts`,
-    `meteo.ts` lecture WeatherLink et pluie par jour, `ift.ts` IFT par parcelle et culture).
+    `meteo.ts` lecture WeatherLink et pluie par jour, `ift.ts` IFT par parcelle et culture,
+    `ephy.ts` catalogue officiel E-Phy : lecture des CSV, recherche, fiche produit).
   - `src/data/` : stockage local (AsyncStorage, pièces jointes fichiers/IndexedDB),
     synchronisation avec le NAS (`store.tsx`), appels serveur, fichiers.
   - `src/app/` : écrans (onglets Accueil, Parcelles, Traitements, Stock, Registre ;
@@ -25,6 +26,11 @@ sait lancer des commandes.
     (`WEATHERLINK_STATION` = nom ou n° de la station), et le boîtier WeatherLink Live en
     local chaque minute si `WEATHERLINK_LIVE` = son IP (API `/v1/current_conditions`,
     pluie en clics). Relevés gardés toutes les 5 min dans `donnees/meteo.jsonl`.
+  - Catalogue E-Phy (Anses, data.gouv.fr) : le NAS télécharge le zip CSV tous les 3 jours,
+    garde `donnees/ephy.json.gz` (`/api/ephy`, `/api/ephy/catalogue`) ; l'app en garde une
+    copie hors réseau (`src/data/ephy.ts`). Changer sa forme = augmenter `FORMAT_EPHY`.
+    Licence Ouverte : toujours citer « Données E-Phy - Anses » avec la date.
+    Pas couverts : permis de commerce parallèle, produits « jardin ».
   - Onglet Météo : `src/app/(onglets)/meteo.tsx`, graphiques SVG dans `src/ui/Graphiques.tsx`.
 - `Dockerfile` + `nas/` : image et docker-compose pour le NAS UGREEN DXP2800 (UGOS).
 - `.github/workflows/` : apk Android (release `android-latest`), web (GitHub Pages),
@@ -64,7 +70,7 @@ Playwright (`/opt/pw-browsers`) contre `dist/` servi par le serveur lancé en lo
   (vigne) ou largeur de rampe (`largeurTraitee` dans `cultures.ts`).
 - Toutes les interventions (semis, fertilisation, travail du sol, taille, vendange).
 - Coûts par culture. IFT fait (`ift.ts`, écran `src/app/ift.tsx`) : doses de référence
-  saisies à la main par produit (pas d'accès à la table officielle), une seule par produit
+  saisies à la main par produit (dose maximale reprise d'E-Phy, pas la table officielle IFT), une seule par produit
   (pas par culture ni par cible).
 - Accès au NAS depuis l'extérieur (HTTPS ou VPN), nécessaire au GPS sur iPhone.
 - Autres formats de factures fournisseurs (le lecteur PDF est réglé sur le modèle

@@ -1,11 +1,14 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { fmt, historiqueStock, stockActuel } from '../../core/registre';
 import { FAMILLES } from '../../core/ift';
+import { libelleUsage, type FicheEphy, type UsageEphy } from '../../core/ephy';
 import type { FamilleIft, MouvementStock, Produit, Unite } from '../../core/types';
+import { choixEphy } from '../../data/ephy';
 import { aujourdhui, nouvelId, remplacer, useStore } from '../../data/store';
 import { Badge, Bouton, Carte, Champ, ChampNombre, confirmer, Ecran, Ligne, lireNombre, ListeAlertes, Puce, SousTitre, Texte, versTexte } from '../../ui/kit';
+import { RechercheEphy } from '../../ui/RechercheEphy';
 
 export default function FicheProduit() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,6 +29,48 @@ export default function FicheProduit() {
   const [seuil, setSeuil] = useState(versTexte(existant?.seuilAlerte));
   const [stockInitial, setStockInitial] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
+  const [ephyOuvert, setEphyOuvert] = useState(false);
+  const [rempli, setRempli] = useState<{ niveau: 'attention' | 'danger'; message: string } | null>(null);
+
+  /** Remplit le formulaire ; rien n'est enregistré avant « Enregistrer ». Ce qu'E-Phy ne donne pas reste tel quel. */
+  const remplir = (f: FicheEphy, usage?: UsageEphy) => {
+    if (!nom.trim()) setNom(f.nom);
+    setAmm(f.amm);
+    setFamille(f.famille);
+    setBiocontrole(f.biocontrole);
+    if (f.darJours != null) setDar(versTexte(f.darJours));
+    if (f.zntM != null) setZnt(versTexte(f.zntM));
+    if (f.dreHeures != null) setDre(versTexte(f.dreHeures));
+    // Le stock et les traitements d'un produit déjà utilisé sont comptés dans son unité : on n'y touche pas.
+    const utilise = !!existant && (d.mouvements.some((m) => m.produitId === existant.id) || d.traitements.some((t) => t.produits.some((x) => x.produitId === existant.id)));
+    const conflit = !!f.dose && utilise && f.dose.unite !== unite;
+    if (f.dose && !conflit) {
+      setUnite(f.dose.unite);
+      setDoseMax(versTexte(f.dose.dose));
+    }
+    const manques = [
+      conflit
+        ? `la dose (autorisée en ${f.dose!.unite}/ha, alors que votre stock est en ${unite})`
+        : !f.dose && 'la dose par hectare',
+      f.darJours == null && 'le DAR',
+      f.dreHeures == null && 'le délai de rentrée',
+      f.zntM == null && 'la ZNT',
+    ].filter(Boolean);
+    setRempli({
+      niveau: conflit ? 'danger' : 'attention',
+      message: `Rempli avec E-Phy${usage ? ` pour « ${libelleUsage(usage)} »` : ''}. ${manques.length ? `Non repris, à vérifier vous-même : ${manques.join(', ')}. ` : ''}Comparez avec l'étiquette, puis touchez Enregistrer.`,
+    });
+    setEphyOuvert(false);
+  };
+
+  // Arrivée depuis l'écran E-Phy avec un produit choisi.
+  useEffect(() => {
+    if (!nouveau || !choixEphy.fiche) return;
+    const { fiche, usage } = choixEphy;
+    choixEphy.fiche = undefined;
+    remplir(fiche, usage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!existant && !nouveau) return <Ecran><Texte>Produit introuvable.</Texte></Ecran>;
 
@@ -64,14 +109,17 @@ export default function FicheProduit() {
       {existant && <Stock produit={existant} />}
 
       <SousTitre>Fiche produit</SousTitre>
+      <Bouton titre={ephyOuvert ? 'Fermer E-Phy' : 'Remplir avec E-Phy'} variante="secondaire" onPress={() => setEphyOuvert(!ephyOuvert)} />
+      {ephyOuvert && <RechercheEphy depart={amm.trim() || nom} onChoisir={remplir} />}
+      {rempli && <ListeAlertes alertes={[rempli]} />}
       <Champ label="Nom commercial" value={nom} onChangeText={setNom} placeholder="Bouillie bordelaise RSR" />
-      <Champ label="N° AMM" value={amm} onChangeText={setAmm} keyboardType="number-pad" placeholder="2000123" aide="Obligatoire dans le registre. Sur l'étiquette ou sur ephy.anses.fr." />
+      <Champ label="N° AMM" value={amm} onChangeText={setAmm} keyboardType="number-pad" placeholder="2000123" aide="Obligatoire dans le registre. Sur l'étiquette, ou avec « Remplir avec E-Phy »." />
       <Texte doux>Unité</Texte>
       <Ligne>
         <Puce titre="Litres (L)" actif={unite === 'L'} onPress={() => setUnite('L')} />
         <Puce titre="Kilos (kg)" actif={unite === 'kg'} onPress={() => setUnite('kg')} />
       </Ligne>
-      <ChampNombre label={`Dose maximale homologuée vigne (${unite}/ha)`} valeur={doseMax} onChange={setDoseMax} aide="L'app vous alerte si un traitement la dépasse." />
+      <ChampNombre label={`Dose maximale homologuée (${unite}/ha)`} valeur={doseMax} onChange={setDoseMax} aide="L'app vous alerte si un traitement la dépasse." />
       <Ligne>
         <View style={{ flex: 1 }}>
           <ChampNombre label="DAR (jours)" valeur={dar} onChange={setDar} aide="Délai avant récolte" />

@@ -25,6 +25,15 @@ export default function Stock() {
           <Texte gras>›</Texte>
         </Ligne>
       </Carte>
+      <Carte onPress={() => router.push('/ephy')}>
+        <Ligne>
+          <View style={{ flex: 1 }}>
+            <Texte gras>Produits autorisés (E-Phy)</Texte>
+            <Texte doux>Catalogue officiel : n° AMM, doses, délais, ZNT.</Texte>
+          </View>
+          <Texte gras>›</Texte>
+        </Ligne>
+      </Carte>
       <Bouton titre="＋ Nouveau produit" onPress={() => router.push('/produit/nouveau')} />
       <Ligne>
         <Puce titre="Utilisés" actif={!archives} onPress={() => setArchives(false)} />
