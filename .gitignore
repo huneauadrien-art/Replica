@@ -1,2 +1,4 @@
 __pycache__/
 *.pyc
+# Captures de référence des applis étudiées : le dépôt est public, ne pas les publier
+replica/screens/

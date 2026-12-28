@@ -29,7 +29,7 @@ sait lancer des commandes.
 - `Dockerfile` + `nas/` : image et docker-compose pour le NAS UGREEN DXP2800 (UGOS).
 - `.github/workflows/` : apk Android (release `android-latest`), web (GitHub Pages),
   image `ghcr.io/huneauadrien-art/registre-vigne` (publique).
-- `replica/` : cartes de reconnaissance (Process2Wine, Smag Farmer, Kolecto) et
+- `replica/` : cartes de reconnaissance (Process2Wine, Smag Farmer, Kolecto, Mon carnet agri) et
   tableaux de fonctionnalités.
 
 ## Commandes (dans `app/`)

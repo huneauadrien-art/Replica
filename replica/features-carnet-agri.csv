@@ -1,0 +1,46 @@
+feature,area,priority,original,clone,notes
+Cuve GNR : niveau restant et livraisons,carburant,must,yes,no,menus « Ma cuve » et « Livraison »
+Plein d'un matériel à la ferme (sort de la cuve),carburant,must,yes,no,cœur supposé de l'appli
+Liste des matériels et véhicules,matériel,must,yes,no,aujourd'hui simple texte libre dans le traitement
+Journal et totaux carburant,carburant,must,yes,no,
+Recherche officielle des produits phyto (E-Phy),phyto,must,yes,no,données ouvertes Anses ; remplirait nom et AMM ; doses et délais à vérifier dans les fichiers
+Épandage et pulvérisation,phyto,must,yes,partial,traitements phyto oui ; épandage non
+Parcelles,parcelles,must,yes,yes,import PAC Telepac et saisie à la main
+Travaux des champs (semis travail du sol récolte…),interventions,must,yes,no,déjà dans la liste « reste à faire »
+Données retrouvées sur tous les appareils,synchronisation,must,yes,yes,chez nous sur votre NAS et non dans le cloud
+Travailler sans réseau,synchronisation,must,yes,partial,app Android oui ; web iPhone à vérifier hors réseau
+Registre phytosanitaire,phyto,must,yes,yes,PDF et CSV
+Carte avec photo aérienne IGN et parcelles PAC,parcelles,should,yes,no,Géoplateforme IGN ; contours déjà importés chez nous
+Prévisions météo par parcelle,météo,should,yes,no,Open-Meteo ; conditions d'usage à vérifier
+Pluviométrie enregistrée,météo,should,yes,partial,automatique par la station Davis ; pas de saisie à la main
+Plein en station,carburant,should,yes,no,
+Entretien du matériel avec échéances,matériel,should,yes,no,
+Coûts d'utilisation du matériel,matériel,should,yes,no,contenu exact non observé
+Tâches à faire,quotidien,should,yes,no,
+Échéances et rappels,quotidien,should,yes,no,
+Notifications (cuve presque vide échéances),quotidien,should,yes,no,notifications Android à étudier avec le NAS
+Heures des saisonniers,main-d'œuvre,should,yes,no,données personnelles : à garder sur le NAS seulement
+Stocks de la ferme,stock,should,yes,partial,produits phyto oui ; engrais semences pièces non
+Export de toutes les données en tableau Excel,export,should,yes,partial,registre IFT et factures en CSV
+Recherche dans les menus,navigation,should,yes,no,utile seulement si le nombre d'écrans augmente
+Plusieurs comptes avec droits par membre,comptes,could,yes,no,un seul code d'accès chez nous
+Lien personnel pour qu'un saisonnier voie ses heures,main-d'œuvre,could,yes,no,demande un accès au NAS depuis l'extérieur
+Ferme de démonstration,comptes,could,yes,no,
+Radar de pluie,météo,could,yes,no,RainViewer ; conditions d'usage à vérifier
+Cours des céréales,marchés,could,yes,no,données Commission européenne
+Réglages mémorisés par matériel (semoir pulvé…),matériel,could,yes,no,
+Analyses (sol fumier vinasse),fertilisation,could,yes,no,
+Irrigation avec alerte de fin,irrigation,could,yes,no,
+Compostage,fertilisation,could,yes,no,
+Pesées et transport,récolte,could,yes,no,peut servir aux apports de vendange
+Suivi des cahiers des charges,réglementaire,could,yes,no,en cours de développement chez l'original
+Notes de frais,gestion,could,yes,no,
+Calculette,quotidien,could,yes,no,
+Plan de la ferme,gestion,could,yes,no,
+Élevage : cheptel soins rations pâturages reproduction stock registre,élevage,could,yes,skip,sans objet : vigne champs et jachères
+CUMA : matériel partagé réservations GNR facturation,cuma,could,yes,skip,hors besoin connu ; à rouvrir si vous êtes en CUMA
+Prestations de services épareuse et planification de chantier,prestations,could,yes,skip,hors besoin connu
+Devis et factures de vente,ventes,could,yes,skip,vente en coopérative / négoce ; émission par plateforme agréée
+Chat annonces de matériel et bourse aux travaux,communauté,could,yes,skip,vaut par la communauté des utilisateurs
+Prix moyens partagés (GNR et matériel neuf),communauté,could,yes,skip,données des utilisateurs de l'original
+Parrainage et boîte à idées,communauté,could,yes,skip,sans objet pour un outil interne
