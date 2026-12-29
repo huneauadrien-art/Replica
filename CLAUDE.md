@@ -56,9 +56,11 @@ Playwright (`/opt/pw-browsers`) contre `dist/` servi par le serveur lancé en lo
 ## Points à savoir
 
 - Mise à jour du NAS : Arrêter le projet, supprimer le conteneur (Docker › Conteneur ;
-  jamais le projet), **supprimer l'image** dans Docker › Image,
-  puis Démarrer (Arrêter/Démarrer seul ne télécharge pas la nouvelle image). L'écran
-  Serveur NAS affiche la version de l'app et celle du NAS.
+  **jamais le projet**), supprimer toutes les images registre-vigne (Docker › Image), puis
+  **redéployer** depuis Configuration Compose (« Démarrer » ne recrée pas le conteneur).
+  L'écran Serveur NAS affiche la version de l'app et celle du NAS.
+- L'utilisateur se sert de l'app sur ordinateur et iPhone (version web servie par le NAS) :
+  après une mise à jour, Ctrl + F5 ou fermer et rouvrir l'app.
 - Ajouter une collection de données : l'ajouter à `COLLECTIONS` (`sync.ts`), à
   `Donnees`/`DONNEES_VIDES` (`types.ts`) ; le NAS doit être mis à jour. Tant qu'il ne l'est pas, le téléphone garde
   ces fiches en attente (`resteAEnvoyer`) ; une app mise à jour relit tout le NAS (`SCHEMA`).

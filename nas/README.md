@@ -46,8 +46,12 @@ ce n'est **pas** une mise à jour. Pour mettre à jour :
 1. **Docker** › **Projet** › `registre-vigne` : **Arrêter**.
 2. **Docker** › **Conteneur** : supprimer le conteneur `registre-vigne` (sans cocher la
    suppression des données). **Ne supprimez jamais le projet** : il contient vos réglages.
-3. **Docker** › **Image** : supprimer `ghcr.io/huneauadrien-art/registre-vigne`.
-4. **Projet** › `registre-vigne` : **Démarrer** / **Déployer** : le NAS télécharge la dernière image.
+3. **Docker** › **Image** › **Images locales** : supprimer **toutes** les lignes
+   `ghcr.io/huneauadrien-art/registre-vigne` (la verte et les rouges « Image anormale »).
+4. **Projet** › `registre-vigne` › **Configuration Compose** : sans rien changer,
+   **redéployer**. « Démarrer » ne suffit pas : le conteneur supprimé doit être recréé.
+   Si le bouton est grisé, ajouter une ligne vide à la fin du texte.
+5. Sur l'ordinateur, **Ctrl + F5** ; sur l'iPhone, fermer complètement l'app puis la rouvrir.
 
 Les données du dossier `donnees` sont conservées. Pour vérifier : dans l'app, écran
 **Serveur NAS**, la version du NAS doit être celle de l'app.
